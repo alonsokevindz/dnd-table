@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DnD Table</title>
+<meta name="theme-color" content="#1a130c">
+<meta name="description" content="A music soundboard and battle map for tabletop game nights.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the DM's table, one app for music and maps
+   IDEA: a tavern table with two drawers: Music and Battle Map
+   PICTURE: the open tool fills the window; a slim tab bar on top, a music bar below the map
+   COLOUR and TYPE: dark wood, gold accent; Cinzel for names, Inter for controls
+   LAYOUT: top tab bar, full-height tool, bottom music bar only on the map tab */
+:root{color-scheme:dark;--bg:#120d09;--panel:#1d1610;--ink:#f3ead8;--muted:#c2b59b;--gold:#e0ab48;--line:rgba(224,171,72,.3)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#2a1f15;border-radius:9px;padding:6px 12px;min-height:38px}
+button:hover{border-color:var(--gold)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#updateBar[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;gap:14px;padding:8px 14px;background:linear-gradient(#2a1d12,#1a130c);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+.brand{font-family:Cinzel,serif;font-weight:800;font-size:20px;display:flex;align-items:center;gap:8px;margin-right:6px}
+.brand svg{width:26px;height:26px}
+.tabs{display:flex;gap:4px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:3px}
+.tabs button{border:0;background:transparent;border-radius:9px;display:flex;align-items:center;gap:7px;font-weight:600;padding:6px 16px}
+.tabs button svg{width:18px;height:18px}
+.tabs button.on{background:var(--gold);color:#1a120a}
+.spacer{flex:1}
+.pw{display:flex;align-items:center;gap:7px}
+.pw svg{width:18px;height:18px}
+.note{font-size:12px;color:var(--muted)}
+</style>
+<div class="top">
+  <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 9l19 11v22L32 53 13 42V20z" fill="none" stroke="#e0ab48" stroke-width="4" stroke-linejoin="round"/><path d="M27 20l14-3v17a4.5 4.5 0 1 1-3-4.2V22l-8 1.8v13.4a4.5 4.5 0 1 1-3-4.2z" fill="#f3ead8"/></svg>DnD Table</div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabMusic" data-tab="music"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 4l12-2.2v14a3.2 3.2 0 1 1-2.2-3V6.4l-7.6 1.4V18.5a3.2 3.2 0 1 1-2.2-3z"/></svg>Music</button>
+    <button role="tab" id="tabMap" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Battle Map</button>
+  </div>
+    <span class="spacer"></span>
+  <button class="pw" id="playerWin" title="Open the player screen in its own window, for a TV or second monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Player window</button>
+</div>
+
+<style>
+.stage{flex:1;position:relative;min-height:0}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);visibility:hidden}
+.stage iframe.on{visibility:visible}
+</style>
+<div class="stage">
+  <iframe id="fMusic" src="music.html" title="Music" allow="autoplay; fullscreen"></iframe>
+  <iframe id="fMap" src="map.html" title="Battle Map" allow="fullscreen"></iframe>
+</div>
+
+<style>
+.mbar{flex:none;display:none;align-items:center;gap:10px;padding:8px 14px;background:#1a130c;border-top:1px solid var(--line);flex-wrap:wrap}
+body.maptab .mbar{display:flex}
+.eq{display:flex;gap:3px;align-items:flex-end;height:18px;width:20px}
+.eq i{width:4px;background:var(--gold);height:4px}
+.mbar.playing .eq i{animation:eq .9s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.4s}
+@keyframes eq{0%,100%{height:4px}50%{height:18px}}
+.now{min-width:150px}
+.now b{display:block;font-family:Cinzel,serif;font-size:16px}
+.now span{font-size:12px;color:var(--muted)}
+.mbar .ctl{display:flex;gap:6px}
+.mbar .ctl button{width:42px;padding:0;display:grid;place-items:center}
+.mbar .ctl svg{width:16px;height:16px}
+.mbar select{background:#0f0b07;border:1px solid var(--line);border-radius:9px;padding:7px 10px;min-height:38px;max-width:280px}
+.vol{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.vol input{accent-color:var(--gold);width:110px}
+.goto{background:transparent;border-color:transparent;color:var(--gold);font-size:13px}
+@media(max-width:700px){.mbar select{max-width:100%;flex:1}}
+</style>
+<div class="mbar" id="mbar">
+  <div class="eq" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="now"><b id="mNow">Nothing playing</b><span id="mSub">Pick a song to start</span></div>
+  <div class="ctl">
+    <button id="mPlay" title="Play" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <button id="mPause" title="Pause" aria-label="Pause"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+    <button id="mStop" title="Stop" aria-label="Stop"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+  </div>
+  <select id="mPick" aria-label="Switch music"></select>
+  <label class="vol">Vol <input id="mVol" type="range" min="0" max="100"></label>
+  <button class="goto" id="mGoto">Open Music tab &rarr;</button>
+</div>
+
+<div id="updateBar" role="status" hidden style="position:fixed;left:50%;bottom:76px;transform:translateX(-50%);background:#2a1f15;border:1px solid var(--gold);padding:10px 14px;border-radius:10px;z-index:10;max-width:92vw;display:flex;gap:12px;align-items:center">
+  <span>Update ready. Reopen the app to get it.</span>
+  <button id="updateDismiss" type="button">Dismiss</button>
+</div>
+
+<div id="toast" style="position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#2a1f15;border:1px solid var(--gold);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let tT; const toast = m => { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tT); tT = setTimeout(() => t.style.opacity = 0, 2600); };
+const music = () => $('#fMusic').contentWindow, map = () => $('#fMap').contentWindow;
+const toMusic = msg => { try { music().postMessage(Object.assign({dst: 'music'}, msg), '*'); } catch (e) {} };
+const toMap = msg => { try { map().postMessage(Object.assign({dst: 'map'}, msg), '*'); } catch (e) {} };
+let state = {tracks: [], current: null, playing: false, volume: 70}, tracksKey = '';
+
+/* tabs */
+function setTab(t) {
+  $('#fMusic').classList.toggle('on', t === 'music'); $('#fMap').classList.toggle('on', t === 'map');
+  $('#tabMusic').classList.toggle('on', t === 'music'); $('#tabMap').classList.toggle('on', t === 'map');
+  $('#tabMusic').setAttribute('aria-selected', t === 'music'); $('#tabMap').setAttribute('aria-selected', t === 'map');
+  document.body.classList.toggle('maptab', t === 'map');
+  try { localStorage.setItem('dnd-table-tab', t); } catch (e) {}
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+let start = 'map'; try { start = localStorage.getItem('dnd-table-tab') || 'map'; } catch (e) {}
+setTab(start);
+
+/* messages from the two tools */
+window.addEventListener('message', e => {
+  const d = e.data || {};
+  if (d.src === 'music' && d.type === 'state') {
+    state = d; drawBar();
+    const k = JSON.stringify(d.tracks);
+    if (k !== tracksKey) { tracksKey = k; toMap({type: 'tracks', list: d.tracks}); }
+  }
+  if (d.src === 'map' && d.type === 'ready') toMap({type: 'tracks', list: state.tracks});
+  if (d.src === 'map' && d.type === 'playMusic') {
+    const t = state.tracks.find(x => x.id === d.id);
+    toMusic({type: 'play', id: d.id});
+    if (t) toast(`Map music: ${t.name}`);
+  }
+});
+
+/* music bar */
+function drawBar() {
+  const c = state.current;
+  $('#mNow').textContent = c ? c.name : 'Nothing playing';
+  $('#mSub').textContent = c ? (state.playing ? 'Playing' : 'Paused') + (c.tab ? ' · ' + c.tab : '') : 'Pick a song to start';
+  $('#mbar').classList.toggle('playing', !!state.playing);
+  if (document.activeElement !== $('#mVol')) $('#mVol').value = state.volume ?? 70;
+  const groups = {};
+  (state.tracks || []).forEach(t => (groups[t.tab || 'Music'] = groups[t.tab || 'Music'] || []).push(t));
+  const html = '<option value="">Switch music...</option>' + Object.entries(groups).map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+  if ($('#mPick').dataset.k !== tracksKey) { $('#mPick').innerHTML = html; $('#mPick').dataset.k = tracksKey; }
+  $('#mPick').value = '';
+}
+$('#mPick').addEventListener('change', e => { if (e.target.value) toMusic({type: 'play', id: e.target.value}); });
+$('#mPlay').onclick = () => toMusic({type: 'resume'});
+$('#mPause').onclick = () => toMusic({type: 'pause'});
+$('#mStop').onclick = () => toMusic({type: 'stop'});
+$('#mVol').addEventListener('input', e => toMusic({type: 'vol', v: +e.target.value}));
+$('#mGoto').onclick = () => setTab('music');
+
+/* player window */
+$('#playerWin').onclick = () => {
+  let w = null;
+  try { w = window.open('map.html#player', 'dnd-player', 'width=1280,height=800'); } catch (e) {}
+  if (!w) toast('Your browser blocked the player window. Allow popups for this site, then try again.');
+};
+}
+</script>
+<script>
+{
+  const bar = document.querySelector('#updateBar');
+  const showUpdate = () => { if (bar) bar.hidden = false; };
+  document.querySelector('#updateDismiss')?.addEventListener('click', () => { bar.hidden = true; });
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    window.addEventListener('load', async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('./sw.js');
+        if (reg.waiting && navigator.serviceWorker.controller) showUpdate();
+        reg.addEventListener('updatefound', () => {
+          const worker = reg.installing;
+          if (!worker) return;
+          worker.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) showUpdate();
+          });
+        });
+        reg.update().catch(() => {});
+      } catch (e) {}
+    });
+  }
+}
+</script>
+</body>
+</html>

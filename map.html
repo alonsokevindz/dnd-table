@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battle Map Draft</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a DM's war table at the tavern, warm and practical
+   IDEA: a battle mat on a wooden table, minis on top, initiative scroll beside it, a box of terrain pieces
+   PICTURE: the grid map itself, painted ground, furniture and props, tokens with health bars
+   COLOUR and TYPE: dark wood ground, gold accent, green allies, red enemies; Cinzel titles, Inter text
+   LAYOUT: turn order left, tools + library + map center, creature panels right; stacks on narrow screens */
+:root{color-scheme:dark;--bg:#140f0b;--panel:rgba(30,22,15,.94);--ink:#f3ead8;--muted:#c2b59b;--gold:#e0ab48;--line:rgba(224,171,72,.3)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at top,#3a2614,#0d0a08) fixed;color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:rgba(45,33,22,.95);border-radius:9px;padding:8px 12px;min-height:40px}
+button:hover{border-color:var(--gold)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.on{background:var(--gold);color:#1a120a;border-color:var(--gold);font-weight:600}
+input,select{background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:16px;width:100%}
+input[type=color]{padding:2px;height:40px}
+h1,h2{font-family:Cinzel,serif;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button.on{background:var(--gold);color:#1a120a}
+body.pv .dmonly{display:none!important}
+body.embedded header h1,body.embedded .draft{display:none}
+body.playerwin .fullbar{display:none!important}
+body.playerwin .wxbadge{display:none!important}
+body.pv .wrap{grid-template-columns:250px minmax(0,1fr)}
+@media(max-width:720px){body.pv .wrap{grid-template-columns:minmax(0,1fr)}}
+body.pv .pvhide{display:none!important}
+.pvbanner{display:none;background:#2f5fa8;color:#fff;text-align:center;font-size:13px;padding:4px}
+body.pv .pvbanner{display:block}
+body.full header,body.full .draft,body.full .pvbanner,body.full .turncol,body.full .side,body.full .toolbar,body.full .lib,body.full .hover{display:none!important}
+body.full .wrap{display:block;height:auto;padding:0}
+body.full .mapcol{display:block}
+body.full .mapcard{max-height:none;height:100vh;border-radius:0;border:0;display:grid;place-items:center;padding:0;background:#0b0907;overflow:auto}
+.fullbar{display:none;position:fixed;top:10px;right:10px;z-index:20;gap:6px;align-items:center;background:rgba(20,15,10,.88);border:1px solid var(--line);border-radius:12px;padding:6px 8px}
+body.full .fullbar{display:flex}
+.fullbar b{font-family:Cinzel,serif;color:var(--gold);padding:0 6px}
+.star{position:absolute;top:1px;left:3px;font-size:13px;color:rgba(255,255,255,.35);line-height:1;padding:2px}
+.star.on{color:#ffd36b}
+.item:hover .star{color:#ffd36b}
+.helpgrid{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;align-items:baseline}
+.helpgrid b{color:var(--gold);white-space:nowrap}
+kbd{background:#2a1f15;border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:12px}
+.rowpre{display:grid;grid-template-columns:1fr 56px auto;gap:5px}
+.rowpre button{min-height:38px!important;width:auto!important;padding:4px 12px!important}
+.maps{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.maps div{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center;font-size:13px;background:rgba(0,0,0,.25);border-radius:8px;padding:4px 4px 4px 8px}
+.maps button{min-height:30px!important;width:auto!important;padding:2px 10px!important;font-size:12px!important}
+.maps small{color:var(--muted)}
+.mapwrap{position:relative;display:inline-block;vertical-align:top}
+body.full .mapwrap{display:block}
+.wx{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:6px;display:none}
+.wx.on{display:block}
+.wx-rain{background:linear-gradient(rgba(20,30,45,.22),rgba(20,30,45,.22)),repeating-linear-gradient(100deg,transparent 0 11px,rgba(190,215,240,.45) 11px 12px),repeating-linear-gradient(100deg,transparent 0 23px,rgba(190,215,240,.3) 23px 24px);background-size:auto,90px 90px,140px 140px;animation:rain .5s linear infinite}
+.wx-storm{background:linear-gradient(rgba(10,15,30,.38),rgba(10,15,30,.38)),repeating-linear-gradient(110deg,transparent 0 7px,rgba(200,220,245,.5) 7px 8px),repeating-linear-gradient(110deg,transparent 0 17px,rgba(200,220,245,.35) 17px 18px);background-size:auto,70px 70px,120px 120px;animation:storm .32s linear infinite}
+.wx-storm::after{content:"";position:absolute;inset:0;background:#e8f0ff;opacity:0;animation:flash 7s infinite}
+.wx-snow{background:radial-gradient(circle,rgba(255,255,255,.95) 0 1.6px,transparent 2px),radial-gradient(circle,rgba(255,255,255,.7) 0 1.1px,transparent 1.5px),linear-gradient(rgba(200,215,230,.12),rgba(200,215,230,.12));background-size:60px 60px,37px 37px,auto;animation:snow 6s linear infinite}
+.wx-fog{background:radial-gradient(ellipse 60% 40% at 20% 30%,rgba(220,225,230,.55),transparent 70%),radial-gradient(ellipse 55% 45% at 75% 65%,rgba(220,225,230,.5),transparent 70%),radial-gradient(ellipse 50% 35% at 50% 90%,rgba(220,225,230,.45),transparent 70%),rgba(200,205,210,.18);background-size:200% 100%,200% 100%,200% 100%,auto;animation:fogdrift 24s ease-in-out infinite alternate}
+.wx-wind{background:repeating-linear-gradient(0deg,transparent 0 37px,rgba(230,235,240,.35) 37px 38px),repeating-linear-gradient(0deg,transparent 0 61px,rgba(230,235,240,.22) 61px 62px);background-size:160px 100%,240px 100%;animation:wind 1.4s linear infinite;-webkit-mask:repeating-linear-gradient(90deg,#000 0 50px,transparent 50px 90px);mask:repeating-linear-gradient(90deg,#000 0 50px,transparent 50px 90px)}
+@keyframes rain{to{background-position:0 0,-16px 90px,-25px 140px}}
+@keyframes storm{to{background-position:0 0,-25px 70px,-43px 120px}}
+@keyframes flash{0%,90%,94%,100%{opacity:0}91%{opacity:.55}92%{opacity:.05}93%{opacity:.35}}
+@keyframes snow{to{background-position:20px 60px,-12px 37px,0 0}}
+@keyframes fogdrift{from{background-position:0 0,100% 0,50% 0,0 0}to{background-position:100% 0,0 0,0 0,0 0}}
+@keyframes wind{to{background-position:160px 0,240px 0}}
+.wxbadge{position:absolute;left:8px;top:8px;font-size:11px;background:rgba(20,15,10,.85);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--muted);pointer-events:none;display:none}
+.pos{display:flex;flex-direction:column;align-items:center;line-height:1}
+.pos b{font-family:Cinzel,serif;font-size:13px;color:var(--ink)}
+.pos i{font-style:normal;font-size:12px;letter-spacing:-4px;color:var(--muted);margin-right:3px}
+.lv{font-size:10px;font-weight:600;background:rgba(224,171,72,.2);color:var(--gold);border-radius:6px;padding:0 5px;margin-left:5px}
+.scene .lights{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.scene .lights button{min-height:32px!important;font-size:12px!important;padding:2px!important}
+.grp-list{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.grp-list span{font-size:12px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:1px 8px}
+.half{background:#7a4a19;border-color:#e0ab48}
+.eye{font-size:11px;background:#2f5fa8;border-radius:6px;padding:0 5px;margin-left:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg id="defsSvg" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px max(2vw,12px);background:var(--panel);border-bottom:1px solid var(--line)}
+header h1{font-size:24px}
+.round{font-family:Cinzel,serif;font-size:18px;display:flex;gap:10px;align-items:center}
+.round b{color:var(--gold);font-size:24px}
+.turnbtns{display:flex;gap:6px;flex-wrap:wrap}
+.green{background:#3f7d34;border-color:#7fc06a;color:#fff;font-weight:600}
+.draft{font-size:12px;color:var(--muted);padding:5px max(2vw,12px)}
+</style>
+<header>
+  <h1>Battle Map</h1>
+  <div class="round">Round <b id="roundN">1</b> <span id="whoTurn" style="font-size:15px;color:var(--muted)"></span></div>
+  <div class="turnbtns">
+    <button id="prevBtn">&larr; Back</button>
+    <button id="nextBtn" class="green">Next turn &rarr;</button>
+    <button id="lockBtn" class="on dmonly" title="Only the creature whose turn it is can be moved">Turn lock: on</button>
+    <button id="rangeBtn" class="on dmonly">Movement range</button>
+    <div class="seg" role="group" aria-label="Screen"><button id="viewDm" class="on" title="Everything, including hidden creatures and fog you can see through">DM screen</button><button id="viewPl" title="What your players should see">Player screen</button></div>
+    <button id="fullBtn" title="Show only the map, filling the screen">Full screen map</button>
+    <button id="helpBtn" title="Quick help" aria-label="Quick help">?</button>
+  </div>
+</header>
+<div class="pvbanner">Player screen: hidden creatures and fogged areas are not shown. Switch back with DM screen.</div>
+<div class="draft pvhide">Rough draft with a sample tavern fight. Each square is 5 ft. Pick items from the Library and paint them on the map. Changes save in this browser.</div>
+
+<style>
+.wrap{display:grid;grid-template-columns:250px minmax(0,1fr) 310px;gap:12px;padding:0 max(2vw,12px) 20px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.card h2{font-size:15px;margin-bottom:8px;color:var(--gold)}
+.lbl{font-size:12px;color:var(--muted);margin:6px 0 3px;display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.small button{font-size:13px;min-height:36px;padding:6px 8px;width:100%}
+.hint{font-size:11px;color:var(--muted);margin-top:4px}
+@media(min-width:1151px){.wrap{height:calc(100vh - 100px)}.wrap>*{max-height:100%;overflow:auto}.mapcol{overflow:hidden!important}.mapcol .mapcard{flex:1;min-height:0;max-height:none}}
+@media(max-width:1150px){.wrap{grid-template-columns:220px minmax(0,1fr)}.side{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}}
+@media(max-width:720px){.wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="wrap">
+
+<style>
+.init{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.init li{display:grid;grid-template-columns:16px 28px 34px minmax(0,1fr);gap:7px;align-items:center;padding:7px 8px;border-radius:10px;border:1px solid rgba(255,255,255,.06);background:rgba(0,0,0,.28);cursor:pointer;position:relative}
+.init li.act{border-color:var(--gold);background:rgba(224,171,72,.18);box-shadow:0 0 12px rgba(224,171,72,.25)}
+.init li.act::before{content:"";position:absolute;left:-7px;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left-color:var(--gold)}
+.init li.sel{outline:1px dashed var(--muted)}
+.init li.dead{opacity:.45}.init li.dead .n{text-decoration:line-through}
+.init li.dragging{opacity:.6}
+.init li.dropbefore{box-shadow:0 -3px 0 var(--gold)}.init li.dropafter{box-shadow:0 3px 0 var(--gold)}
+.grip{cursor:grab;touch-action:none;color:var(--muted);font-size:15px;line-height:1;padding:8px 0;user-select:none;letter-spacing:-4px;text-align:center}
+.init .i{font-family:Cinzel,serif;font-weight:800;text-align:center;border-radius:6px;padding:2px 0;font-size:14px}
+.av{width:34px;height:34px;border-radius:50%;background:#1c1510;border:3px solid;display:grid;place-items:center;overflow:hidden;flex:none}
+.av svg{width:20px;height:20px}.av img{width:100%;height:100%;object-fit:cover}
+.init .n{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.init .meta{display:flex;gap:5px;align-items:center;margin-top:3px}
+.init .meta .bar{flex:1}
+.hpnum{font-size:11px;color:var(--muted);white-space:nowrap}
+.dots{display:flex;gap:2px}.dots i{width:7px;height:7px;border-radius:50%}
+.bar{height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%}
+.mv{margin-top:10px;padding:10px;border-radius:10px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.mv .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:13px}
+.mv b{font-family:Cinzel,serif;font-size:20px;color:var(--gold)}
+.mv .bar{height:9px;margin:6px 0}
+.mv .btns{display:grid;grid-template-columns:1fr 1fr;gap:6px}.mv button{min-height:34px;font-size:13px;padding:4px}
+.mv button.on{background:#2f5fa8;border-color:#7fb0ff;color:#fff}
+.turnfoot{display:grid;grid-template-columns:1fr 1.4fr;gap:6px;margin-top:10px}
+</style>
+  <div class="fullbar"><span>Round</span><b id="fRound">1</b><span id="fWho" style="font-size:13px;color:var(--muted)"></span><button id="fNext" class="green">Next turn &rarr;</button><button id="fExit">Exit full screen</button></div>
+  <aside class="card turncol">
+    <h2>Turn order</h2>
+    <ul class="init" id="initList"></ul>
+    <div class="mv" id="mvBox"></div>
+    <div class="turnfoot"><button id="prevBtn2">&larr; Back</button><button id="nextBtn2" class="green">Next turn &rarr;</button></div>
+  </aside>
+
+<style>
+.mapcol{display:flex;flex-direction:column;gap:10px}
+.toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px}
+.toolbar .grp{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-right:8px;border-right:1px solid var(--line)}
+.toolbar .grp:last-child{border-right:0}
+.tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 6px;font-size:11px;min-height:50px;min-width:52px}
+.tb svg{width:22px;height:22px}
+.tag{font-size:11px;color:var(--muted);margin-right:2px}
+.chk{display:flex;gap:6px;align-items:center;font-size:12px;padding:0 4px;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--gold)}
+.cur{display:flex;gap:8px;align-items:center;font-size:13px;padding:0 6px}
+.cur svg{width:34px;height:34px;border-radius:6px;border:1px solid var(--line)}
+.lib{padding:10px}
+.libhead{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.libhead h2{margin:0}
+.libhead input{flex:1;min-width:160px;padding:6px 9px}
+.libhead button{min-height:36px;padding:4px 10px;font-size:13px}
+.cats{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.cats button{min-height:30px;padding:3px 10px;font-size:12px;border-radius:20px}
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:5px;max-height:172px;overflow:auto;padding:2px}
+.item{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;min-height:72px;font-size:10.5px;line-height:1.15;text-align:center}
+.item svg{width:40px;height:40px;border-radius:5px;flex:none}
+.item .x{position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:#b54a3a;color:#fff;font-size:12px;line-height:18px}
+.item.new{border-style:dashed;justify-content:center;font-size:12px}
+.lib.closed .cats,.lib.closed .libgrid{display:none}
+.mapcard{padding:8px;overflow:auto;max-height:calc(100vh - 210px)}
+#map{display:block;touch-action:none;user-select:none;border-radius:6px;box-shadow:0 8px 30px rgba(0,0,0,.6)}
+#map .tok{cursor:grab}
+.hover{position:fixed;z-index:15;pointer-events:none;font-size:12px;background:rgba(20,15,10,.94);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 9px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.5);display:none}
+.hover b{color:var(--gold)}
+.hover.tokhov{white-space:normal;max-width:300px}
+.hover .desc{display:block;margin-top:4px;color:var(--muted);line-height:1.35}
+.hover .tag2{font-size:10px;color:#7fb0ff;display:block;margin-top:4px}
+textarea{font:inherit;color:inherit;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:15px;width:100%;resize:vertical;min-height:70px}
+textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.hover.show{display:block}
+.curmap{font-size:13px;margin-bottom:8px}.curmap b{color:var(--gold)}.curmap .dirty{color:#ffb38a;font-size:12px}
+</style>
+  <section class="mapcol">
+    <div class="card toolbar">
+      <div class="grp" id="modeGrp"></div>
+      <div class="grp dmonly" id="shapes"></div>
+      <div class="grp dmonly" id="fogGrp"></div>
+      <div class="grp dmonly">
+        <button class="tb" id="rotBtn" title="Rotate furniture (R key)"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 1-7.4 5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 4v6h6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><span id="rotTxt">Rotate 0°</span></button>
+        <button class="tb" id="infoBtn" title="Show or hide the label when you point at a square (H)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 10.5v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="7.2" r="1.5" fill="currentColor"/></svg><span id="infoTxt">Labels on</span></button>
+        <button class="tb" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 5L3 10l6 5v-3.5c5 0 8.5 1.5 11 5.5-1-5.5-4.5-9.5-11-10z" fill="currentColor"/></svg>Undo</button>
+      </div>
+      <div class="cur dmonly" id="curTool"></div>
+    </div>
+    <div class="card lib dmonly" id="lib">
+      <div class="libhead">
+        <h2>Library</h2>
+        <input id="libSearch" placeholder="Search items: bench, tree, door, lava..." aria-label="Search library">
+        <button id="newBlockBtn">+ Custom block</button>
+        <button id="libToggle">Hide</button>
+      </div>
+      <div class="cats" id="libCats"></div>
+      <div class="libgrid" id="libGrid"></div>
+    </div>
+    <div class="card mapcard"><div class="mapwrap"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg><div class="wx" id="wx"></div><span class="wxbadge" id="wxBadge"></span></div></div>
+    <div class="hover" id="hoverInfo"></div>
+  </section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:12px}
+.selc h3{font-family:Cinzel,serif;margin:0 0 6px;font-size:20px;display:flex;gap:8px;align-items:center}
+.selc h3 .av{width:44px;height:44px}
+.big{height:12px;margin:6px 0 4px}
+.hpctl{display:grid;grid-template-columns:1fr auto auto;gap:6px;margin:8px 0}
+.dmg{background:#7a2219;border-color:#d9483b}.heal{background:#24562b;border-color:#5fbf6a}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.effs{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+.eff{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:3px 4px 3px 10px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--c) 35%,#1c1510);border:1px solid var(--c)}
+.eff small{font-weight:400;color:var(--muted)}
+.eff button{min-height:22px;width:22px;padding:0;border-radius:50%;font-size:12px;line-height:1}
+.addeff{display:grid;grid-template-columns:1fr 64px auto;gap:5px}
+.addeff button,.mini button{min-height:38px;padding:4px 10px;font-size:13px}
+.mini{display:grid;grid-template-columns:1fr 48px 56px auto;gap:5px;margin-top:5px}
+.pics{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.pics button{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;overflow:hidden}
+.pics img{width:100%;height:100%;object-fit:cover}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--gold)}
+dialog{background:#1d1610;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(420px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog h2{font-size:19px;margin-bottom:6px;color:var(--gold)}
+.drow{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+</style>
+  <aside class="side dmonly">
+    <div class="card small scene">
+      <h2>Scene</h2>
+      <span class="lbl" style="margin-top:0">Light level: <b id="lightV" style="color:var(--ink)"></b></span>
+      <input id="lightR" type="range" min="0" max="100" step="5" style="padding:0;accent-color:var(--gold)">
+      <div class="lights"><button data-light="100">Day</button><button data-light="65">Dusk</button><button data-light="30">Night</button><button data-light="0">Pitch black</button></div>
+      <div class="hint">Torches, lanterns, fires and lamps on the map light up the area around them. Creatures can carry a light too.</div>
+      <label><span class="lbl">Weather</span><select id="wxSel"><option value="none">Clear</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option><option value="fog">Fog and mist</option><option value="wind">Strong wind</option></select></label>
+      <label class="chk" style="margin-top:6px;padding:0"><input type="checkbox" id="wxDm"> Also show weather on the DM screen</label>
+    </div>
+    <div class="card selc" id="selCard"></div>
+    <div class="card small">
+      <h2>Add creature</h2>
+      <span class="lbl" style="margin-top:0">Your presets</span>
+      <div id="preBox"></div>
+      <span class="lbl" style="margin-top:10px">Or make a new one</span>
+      <input id="aName" placeholder="Name (e.g. Orc)" maxlength="24">
+      <div class="row2">
+        <label><span class="lbl">Type / class</span><select id="aType"></select></label>
+        <label><span class="lbl">Side</span><select id="aSide"><option value="foe">Enemy</option><option value="ally">Ally</option><option value="neu">Neutral</option></select></label>
+      </div>
+      <div class="row3">
+        <label><span class="lbl">HP</span><input id="aHp" type="number" value="15" min="1"></label>
+        <label><span class="lbl">AC</span><input id="aAc" type="number" value="13" min="1"></label>
+        <label><span class="lbl">Init</span><input id="aInit" type="number" value="10"></label>
+      </div>
+      <div class="row2">
+        <label><span class="lbl">Speed (ft)</span><input id="aSpd" type="number" value="30" step="5" min="0"></label>
+        <label><span class="lbl">Level</span><input id="aLvl" type="number" min="0" max="30" placeholder="-"></label>
+        <label><span class="lbl">Size</span><select id="aSize"><option value="1">Medium</option><option value="2">Large</option><option value="3">Huge</option></select></label>
+      </div>
+      <span class="lbl">Picture (optional)</span>
+      <input id="aPic" type="file" accept="image/*" style="font-size:13px;padding:5px">
+      <span class="lbl">Description (optional)</span>
+      <textarea id="aDesc" maxlength="600" rows="2" placeholder="Looks, personality, tactics, loot..."></textarea>
+      <button id="addBtn" style="margin-top:8px">+ Add to map</button>
+    </div>
+    <div class="card small">
+      <h2>Room</h2>
+      <div class="row2">
+        <label><span class="lbl">Width (squares)</span><input id="colsIn" type="number" min="5" max="60"></label>
+        <label><span class="lbl">Height (squares)</span><input id="rowsIn" type="number" min="5" max="60"></label>
+      </div>
+      <button id="sizeBtn" style="margin-top:6px">Resize room</button>
+      <span class="lbl">Zoom</span>
+      <input id="zoom" type="range" min="20" max="70" style="padding:0;accent-color:var(--gold)">
+      <div class="row2" style="margin-top:8px"><button id="fillBtn">Fill floor</button><button id="edgeBtn">Edge walls</button></div>
+      <div class="row2" style="margin-top:6px"><button id="clearBtn">Clear map</button><button id="sampleBtn">Load sample</button></div>
+    </div>
+    <div class="card small">
+      <h2>Maps</h2>
+      <div class="curmap" id="curMap"></div>
+      <div class="rowpre" style="grid-template-columns:1fr auto"><input id="mapName" maxlength="30" placeholder="Name, e.g. Goblin Cave"><button id="mapSave" class="green">Save</button></div>
+      <label class="chk" style="margin-top:6px;padding:0"><input type="checkbox" id="mapWithTok" checked> Include creatures</label>
+      <div id="musicRow" style="display:none"><span class="lbl">Music for this map</span>
+        <div class="rowpre" style="grid-template-columns:1fr auto"><select id="mapMusic" aria-label="Music for this map"></select><button id="mapMusicPlay" title="Play it now">Play</button></div>
+        <div class="hint">Plays automatically when you load this map.</div></div>
+      <button id="newMapBtn" style="margin-top:8px">+ New blank map</button>
+      <span class="lbl" style="margin-top:10px">Backup</span>
+      <div class="row2"><button id="bkExport">Save backup file</button><button id="bkImport">Load backup file</button></div>
+      <input id="bkFile" type="file" accept=".json,application/json" hidden>
+      <div class="hint">Saves every map, preset, custom block and favorite into one file you can keep or move to another computer.</div>
+      <span class="lbl" style="margin-top:10px">Saved maps</span>
+      <div class="maps" id="mapList" style="margin-top:0"></div>
+    </div>
+  </aside>
+</div>
+
+<dialog id="blockDlg">
+  <h2>Custom block</h2>
+  <label><span class="lbl">Name</span><input id="bName" maxlength="24" placeholder="e.g. Altar of Bones"></label>
+  <div class="row2">
+    <label><span class="lbl">Color</span><input id="bColor" type="color" value="#6b4a8a"></label>
+    <label><span class="lbl">Movement</span><select id="bMove"><option value="">Walkable</option><option value="diff">Difficult terrain (x2)</option><option value="block">Blocks movement</option></select></label>
+  </div>
+  <span class="lbl">Picture (optional, PNG with see-through background looks best)</span>
+  <input id="bPic" type="file" accept="image/*" style="font-size:13px;padding:5px">
+  <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><svg id="bPrev" viewBox="0 0 40 40" width="64" height="64" style="border-radius:8px;border:1px solid var(--line)"></svg><span class="hint">Preview on a floor square</span></div>
+  <div class="drow"><button id="bCancel">Cancel</button><button id="bSave" class="green">Save block</button></div>
+</dialog>
+<dialog id="newDlg">
+  <h2>New blank map</h2>
+  <label><span class="lbl">Name</span><input id="nName" maxlength="30" placeholder="e.g. Forest Road"></label>
+  <div class="row2">
+    <label><span class="lbl">Width (squares)</span><input id="nCols" type="number" min="5" max="60" value="20"></label>
+    <label><span class="lbl">Height (squares)</span><input id="nRows" type="number" min="5" max="60" value="14"></label>
+  </div>
+  <div class="hint" id="nFt"></div>
+  <label><span class="lbl">Start with</span><select id="nGround"></select></label>
+  <label class="chk" style="margin-top:8px;padding:0"><input type="checkbox" id="nWalls"> Stone walls around the edge</label>
+  <label class="chk" style="margin-top:6px;padding:0"><input type="checkbox" id="nParty" checked> Keep the party (allies) and place them on the new map</label>
+  <div class="drow"><button id="nCancel">Cancel</button><button id="nCreate" class="green">Create map</button></div>
+</dialog>
+<dialog id="askDlg">
+  <h2 id="askTitle">Save changes?</h2>
+  <p id="askText" style="margin:6px 0 0;color:var(--muted)"></p>
+  <div class="drow"><button id="askCancel">Cancel</button><button id="askNo">Don't save</button><button id="askYes" class="green">Save first</button></div>
+</dialog>
+<dialog id="helpDlg" style="width:min(560px,94vw)">
+  <h2>Quick help</h2>
+  <p class="hint" style="font-size:14px">DnD Table v1.0</p>
+  <div class="helpgrid">
+    <b>Move</b><span>Drag a creature. Gold squares show where it can go, with the cost in feet. Turn lock lets only the active creature move.</span>
+    <b>Ruler</b><span>Drag between two squares to measure the distance in feet.</span>
+    <b>Library</b><span>Pick an item, then click or drag on the map. Use Box or Circle to paint big areas. Click the star to save a favorite.</span>
+    <b>Rotate</b><span>Turns doors, benches and chairs. Shortcut <kbd>R</kbd>.</span>
+    <b>Delete / Erase</b><span>Delete removes furniture and creatures. Erase wipes squares to nothing.</span>
+    <b>Fog</b><span>Hide areas from players, then Reveal them as the party explores. Fog all covers the whole map.</span>
+    <b>Hidden</b><span>In a creature's panel, tick Hidden from players to keep it secret until it attacks.</span>
+    <b>Screens</b><span>DM screen shows everything. Player screen hides secret creatures and fog, and hides enemy HP numbers.</span>
+    <b>Full screen</b><span>Shows only the map, sized to fit. Good for a TV. Exit with the button or <kbd>Esc</kbd>.</span>
+    <b>Presets</b><span>Set up a creature, then Save as preset in its panel. Add any number of copies later from Add creature.</span>
+    <b>Saved maps</b><span>Save the current map by name and load it again next session.</span>
+    <b>Turn numbers</b><span>The number on the left of each row is its place in the turn order. Type each creature's initiative in its panel and the list sorts itself.</span>
+    <b>Groups</b><span>Shift-click several creatures, or drag a box on empty floor, to damage, heal (or Half for saves), or add effects to all of them at once.</span>
+    <b>Scene</b><span>Set the light level (Day, Dusk, Night, Pitch black). Torches, lanterns and fires light the area around them. Weather plays on the player screen.</span>
+    <b>Backup</b><span>Save backup file keeps every map, preset and custom block in one file. Load it on any computer.</span>
+    <b>Turns</b><span>Next turn moves to the next creature. Drag the ⋮⋮ handle to reorder. Effects with rounds count down automatically.</span>
+    <b>Shortcuts</b><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>N</kbd> next turn, <kbd>M</kbd> move, <kbd>L</kbd> ruler, <kbd>H</kbd> square labels on or off, <kbd>Delete</kbd> removes the selected creature, <kbd>Esc</kbd> back to Move.</span>
+  </div>
+  <div class="drow"><label class="chk" style="margin-right:auto"><input type="checkbox" id="helpAgain"> Show at start</label><button id="helpClose" class="green">Got it</button></div>
+</dialog>
+<div id="toast" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a1f15;border:1px solid var(--gold);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const KEY = 'dnd-battlemap-draft-v2';
+const safeImg = d => typeof d === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d) ? d : '';
+const safeCol = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#6b4a8a';
+
+/* ================= LIBRARY: ground (20) ================= */
+// [key, name, movement: ''|'diff'|'block', pattern svg (inside <pattern>), w, h]
+const GROUND_DEF = [
+  ['floor', 'Dungeon floor', '', '<rect width="20" height="20" fill="#6e5842"/><path d="M0 .5h20M.5 0v20" stroke="rgba(0,0,0,.14)"/>', 20, 20],
+  ['stone', 'Stone tiles', '', '<rect width="20" height="20" fill="#7d776f"/><path d="M0 .5h20M.5 0v20M10 10h10M10 10v10" stroke="#5d5853"/>', 20, 20],
+  ['wood', 'Wood floor', '', '<rect width="24" height="12" fill="#8a6238"/><path d="M0 .5h24M0 6.5h24M8 0v6M18 6v6" stroke="#5e3f1f"/>', 24, 12],
+  ['cobble', 'Cobblestone', '', '<rect width="16" height="16" fill="#5d5853"/><circle cx="4" cy="4" r="3.3" fill="#7d776f"/><circle cx="12" cy="5" r="3.5" fill="#857f77"/><circle cx="8" cy="12" r="3.6" fill="#78726a"/><circle cx="15.5" cy="13" r="2.5" fill="#7d776f"/><circle cx="1" cy="12" r="2.2" fill="#857f77"/>', 16, 16],
+  ['dirt', 'Dirt', '', '<rect width="14" height="14" fill="#6b4f32"/><circle cx="3" cy="4" r="1" fill="#523a22"/><circle cx="10" cy="9" r="1.3" fill="#7d5f3d"/><circle cx="6" cy="12" r=".9" fill="#523a22"/>', 14, 14],
+  ['grass', 'Grass', '', '<rect width="14" height="14" fill="#4b7a32"/><path d="M3 5l1-3M9 10l1-3M11 3l-1-2M5 13l1-3" stroke="#69a046" stroke-width="1.2"/>', 14, 14],
+  ['sand', 'Sand', '', '<rect width="12" height="12" fill="#cfb06e"/><circle cx="3" cy="3" r=".8" fill="#a88a4a"/><circle cx="9" cy="8" r=".8" fill="#e6cf95"/>', 12, 12],
+  ['snow', 'Snow', '', '<rect width="16" height="16" fill="#e3ebf1"/><circle cx="4" cy="5" r="1.2" fill="#fff"/><circle cx="12" cy="11" r="1" fill="#c9d6e0"/>', 16, 16],
+  ['carpet', 'Red carpet', '', '<rect width="20" height="20" fill="#7a2030"/><path d="M10 3l7 7-7 7-7-7z" fill="none" stroke="#c99a3a" stroke-width="1.2"/>', 20, 20],
+  ['carpetb', 'Blue carpet', '', '<rect width="20" height="20" fill="#23407a"/><path d="M10 3l7 7-7 7-7-7z" fill="none" stroke="#c9c2b8" stroke-width="1.2"/>', 20, 20],
+  ['wall', 'Stone wall', 'block', '<rect width="20" height="12" fill="#37322d"/><path d="M0 6h20M10 0v6M0 6v6M20 6v6" stroke="#1d1a17" stroke-width="1.5"/>', 20, 12],
+  ['wallw', 'Wood wall', 'block', '<rect width="12" height="12" fill="#4a2e14"/><path d="M0 .5h12M0 6.5h12" stroke="#2b1a0c"/>', 12, 12],
+  ['cave', 'Cave rock', 'block', '<rect width="20" height="20" fill="#3b3631"/><circle cx="5" cy="6" r="4" fill="#47413b"/><circle cx="15" cy="14" r="5" fill="#2f2b27"/>', 20, 20],
+  ['water', 'Shallow water', 'diff', '<rect width="16" height="10" fill="#22577a"/><path d="M0 5q4-4 8 0t8 0" stroke="#6fb3d9" fill="none" stroke-width="1.2"/>', 16, 10],
+  ['deep', 'Deep water (swim)', 'diff', '<rect width="16" height="10" fill="#123a5a"/><path d="M0 5q4-4 8 0t8 0" stroke="#3f80b0" fill="none" stroke-width="1.2"/>', 16, 10],
+  ['lava', 'Lava', 'diff', '<rect width="20" height="20" fill="#b8360c"/><path d="M0 6q5 3 10-1t10 2M2 15q6-3 10 1t8-2" stroke="#ffb32a" fill="none" stroke-width="1.6"/>', 20, 20],
+  ['ice', 'Ice', 'diff', '<rect width="20" height="20" fill="#a9d6e5"/><path d="M2 18L18 2M12 20L20 12" stroke="#e6f6fb" stroke-width="1.5"/>', 20, 20],
+  ['mud', 'Mud', 'diff', '<rect width="16" height="16" fill="#4a3722"/><ellipse cx="5" cy="5" rx="3" ry="2" fill="#3a2a18"/><ellipse cx="12" cy="12" rx="3" ry="2" fill="#5a4630"/>', 16, 16],
+  ['rough', 'Rubble', 'diff', '<rect width="10" height="10" fill="#6e5842"/><circle cx="3" cy="3" r="1.6" fill="#3e3022"/><circle cx="8" cy="7" r="1.2" fill="#3e3022"/>', 10, 10],
+  ['stairs', 'Stairs', 'diff', '<rect width="8" height="8" fill="#8b7558"/><path d="M0 7h8" stroke="#3b2f22" stroke-width="2"/>', 8, 8],
+  ['pit', 'Pit', 'block', '', 0, 0]
+];
+/* Port setting pack, part 1: 12 coastal grounds */
+GROUND_DEF.push(
+  ['docks', 'Dock planks', '', '<rect width="24" height="12" fill="#6b4c2e"/><path d="M0 .5h24M0 6.5h24M12 0v6M4 6v6" stroke="#3b2814"/><circle cx="2" cy="3" r=".7" fill="#1a1410"/><circle cx="14" cy="9" r=".7" fill="#1a1410"/>', 24, 12, 'Port'],
+  ['deck', 'Ship deck', '', '<rect width="20" height="10" fill="#a07a4a"/><path d="M0 .5h20M0 5.5h20M7 0v5M15 5v5" stroke="#6e5030"/>', 20, 10, 'Ship'],
+  ['quay', 'Harbor stones', '', '<rect width="20" height="10" fill="#8a8378"/><path d="M0 .5h20M.5 0v5M10 5v5M0 5.5h20" stroke="#5a554e"/>', 20, 10, 'Port'],
+  ['puddles', 'Rain-soaked street', '', '<rect width="16" height="16" fill="#5d5853"/><circle cx="4" cy="4" r="3.3" fill="#7d776f"/><circle cx="12" cy="5" r="3.5" fill="#857f77"/><ellipse cx="9" cy="12" rx="5" ry="2.5" fill="#4a6f8a" opacity=".7"/>', 16, 16, 'Storm'],
+  ['wetsand', 'Wet sand', '', '<rect width="14" height="14" fill="#a8905c"/><path d="M0 10q4-2 7 0t7 0" stroke="#8a744a" fill="none"/><circle cx="4" cy="4" r=".8" fill="#c9b07a"/>', 14, 14, 'Coast'],
+  ['surf', 'Surf', 'diff', '<rect width="20" height="12" fill="#2f7fa0"/><path d="M0 6q5-5 10 0t10 0" stroke="#e8f6fb" fill="none" stroke-width="1.6"/><circle cx="5" cy="10" r=".9" fill="#e8f6fb"/>', 20, 12, 'Coast'],
+  ['sea', 'Open sea', 'diff', '<rect width="20" height="12" fill="#0f3550"/><path d="M0 6q5-4 10 0t10 0" stroke="#2c6a92" fill="none" stroke-width="1.3"/>', 20, 12, 'Coast'],
+  ['tidepool', 'Tide pool', 'diff', '<rect width="20" height="20" fill="#8a837b"/><ellipse cx="10" cy="10" rx="7" ry="5" fill="#2f7fa0"/><circle cx="8" cy="9" r="1" fill="#e86a3a"/>', 20, 20, 'Coast'],
+  ['seaweed', 'Seaweed beach', '', '<rect width="16" height="16" fill="#c9ad6e"/><path d="M2 12q3-4 6 0M9 5q3-3 6 0" stroke="#4a6a2a" fill="none" stroke-width="1.5"/>', 16, 16, 'Coast'],
+  ['mudflat', 'Mudflat', 'diff', '<rect width="16" height="16" fill="#5e5240"/><ellipse cx="5" cy="5" rx="3" ry="1.6" fill="#4a7a8a" opacity=".6"/><ellipse cx="12" cy="12" rx="3" ry="1.6" fill="#4a7a8a" opacity=".5"/>', 16, 16, 'Coast'],
+  ['shingle', 'Rocky shore', 'diff', '<rect width="14" height="14" fill="#7d776f"/><ellipse cx="4" cy="4" rx="3" ry="2" fill="#9a938a"/><ellipse cx="10" cy="9" rx="3.5" ry="2.2" fill="#5d5853"/><ellipse cx="3" cy="11" rx="2" ry="1.5" fill="#a8a196"/>', 14, 14, 'Coast'],
+  ['cliff', 'Sea cliff', 'block', '<rect width="20" height="20" fill="#5a4e42"/><path d="M0 7l7-3 6 4 7-3M0 16l5-2 8 3 7-2" stroke="#3a3128" fill="none" stroke-width="1.5"/>', 20, 20, 'Coast']
+);
+const GROUND = {};
+GROUND_DEF.forEach(([k, n, m]) => GROUND[k] = {n, m, cat: 'Ground'});
+GROUND.empty = {n: 'Nothing (erased)', m: 'block', cat: ''};
+
+/* ================= LIBRARY: objects ================= */
+// [key, name, category, movement, svg in a 40x40 box]
+const B = 'stroke="#2b1a0c" stroke-width="2"';
+const OBJ_DEF = [
+  // Tavern & furniture
+  ['table_round', 'Round table', 'Tavern', 'block', `<circle cx="20" cy="20" r="15" fill="#8a5a2b" ${B}/><circle cx="20" cy="20" r="10" fill="none" stroke="#a87442" stroke-width="1.5"/>`],
+  ['table_sq', 'Square table', 'Tavern', 'block', `<rect x="5" y="5" width="30" height="30" rx="2" fill="#8a5a2b" ${B}/><path d="M5 15h30M5 25h30" stroke="#6e4520"/>`],
+  ['table_long', 'Long table', 'Tavern', 'block', `<rect x="0" y="8" width="40" height="24" fill="#8a5a2b" ${B}/><path d="M0 16h40M0 24h40" stroke="#6e4520"/>`],
+  ['chair', 'Chair', 'Tavern', 'diff', `<rect x="11" y="12" width="18" height="18" rx="2" fill="#9a6838" ${B}/><rect x="11" y="7" width="18" height="6" rx="1" fill="#5a3818" stroke="#2b1a0c" stroke-width="1.5"/>`],
+  ['stool', 'Stool', 'Tavern', 'diff', `<circle cx="20" cy="20" r="8" fill="#9a6838" ${B}/>`],
+  ['bench', 'Bench', 'Tavern', 'diff', `<rect x="2" y="13" width="36" height="14" rx="2" fill="#9a6838" ${B}/><path d="M2 20h36" stroke="#6e4520"/>`],
+  ['bar', 'Bar counter', 'Tavern', 'block', `<rect x="0" y="6" width="40" height="28" fill="#5a3818" ${B}/><rect x="0" y="6" width="40" height="8" fill="#8a5a2b"/><circle cx="12" cy="22" r="3" fill="#e0ab48"/><circle cx="28" cy="24" r="2.5" fill="#c9d6df"/>`],
+  ['keg', 'Keg', 'Tavern', 'block', `<rect x="6" y="10" width="28" height="20" rx="8" fill="#8a5a2b" ${B}/><path d="M13 10v20M27 10v20" stroke="#4a4540" stroke-width="2.5"/><circle cx="20" cy="20" r="2.5" fill="#e0ab48"/>`],
+  ['barrel', 'Barrel', 'Tavern', 'block', `<circle cx="20" cy="20" r="14" fill="#8a5a2b" ${B}/><circle cx="20" cy="20" r="10" fill="none" stroke="#4a4540" stroke-width="2.5"/><circle cx="20" cy="20" r="4" fill="#6e4520"/>`],
+  ['crate', 'Crate', 'Tavern', 'block', `<rect x="6" y="6" width="28" height="28" fill="#a87442" ${B}/><path d="M6 6l28 28M34 6L6 34" stroke="#6e4520" stroke-width="3"/>`],
+  ['bookshelf', 'Bookshelf', 'Tavern', 'block', `<rect x="2" y="10" width="36" height="20" fill="#5a3818" ${B}/><g stroke-width="3"><path d="M6 13v14M19 13v14M30 13v14" stroke="#9b2c2c"/><path d="M10 13v14M24 13v14" stroke="#2c4f9b"/><path d="M14 13v14M34 13v14" stroke="#2f7a3a"/></g>`],
+  ['bed', 'Bed', 'Tavern', 'block', `<rect x="7" y="2" width="26" height="36" rx="3" fill="#ddd2bf" ${B}/><rect x="10" y="5" width="20" height="8" rx="3" fill="#fff"/><rect x="7" y="17" width="26" height="21" rx="2" fill="#7a2030"/>`],
+  ['bedroll', 'Bedroll', 'Tavern', '', `<rect x="10" y="3" width="20" height="34" rx="9" fill="#5b7a3a" ${B}/><rect x="12" y="5" width="16" height="7" rx="3" fill="#c9b48a"/>`],
+  ['fireplace', 'Fireplace', 'Tavern', 'block', `<rect x="2" y="4" width="36" height="16" fill="#6b6560" ${B}/><rect x="8" y="10" width="24" height="10" fill="#1a1410"/><path d="M12 20c2-6 5-4 6-9 2 4 6 5 5 9zM20 20c1-4 4-4 5-7 2 3 3 5 2 7z" fill="#f08a24"/>`],
+  ['wardrobe', 'Wardrobe', 'Tavern', 'block', `<rect x="4" y="8" width="32" height="24" fill="#6e4520" ${B}/><path d="M20 8v24" ${B}/><circle cx="17" cy="20" r="1.5" fill="#e0ab48"/><circle cx="23" cy="20" r="1.5" fill="#e0ab48"/>`],
+  ['desk', 'Desk', 'Tavern', 'block', `<rect x="3" y="9" width="34" height="22" fill="#8a5a2b" ${B}/><rect x="8" y="13" width="12" height="9" fill="#efe3c6"/><circle cx="28" cy="16" r="2.5" fill="#1a1410"/>`],
+  ['throne', 'Throne', 'Tavern', 'block', `<rect x="8" y="4" width="24" height="10" rx="2" fill="#e0ab48" ${B}/><rect x="9" y="12" width="22" height="22" rx="2" fill="#7a2030" ${B}/><rect x="5" y="14" width="5" height="18" fill="#e0ab48"/><rect x="30" y="14" width="5" height="18" fill="#e0ab48"/>`],
+  ['chest', 'Chest', 'Tavern', 'block', `<rect x="6" y="11" width="28" height="18" rx="2" fill="#8a5a2b" ${B}/><path d="M6 17h28" stroke="#4a4540" stroke-width="2.5"/><rect x="17" y="15" width="6" height="6" fill="#e0ab48" stroke="#2b1a0c"/>`],
+  ['cauldron', 'Cauldron', 'Tavern', 'block', `<circle cx="20" cy="20" r="13" fill="#2b2724" stroke="#000" stroke-width="2"/><circle cx="20" cy="20" r="9" fill="#5fbf6a"/><circle cx="17" cy="18" r="2" fill="#a6f0ae"/>`],
+  ['sack', 'Sack', 'Tavern', 'diff', `<path d="M13 12c-5 4-6 14-1 19 4 4 12 4 16 0 5-5 4-15-1-19z" fill="#c9ad7a" ${B}/><path d="M15 12l2-4h6l2 4" fill="#a88a58" stroke="#2b1a0c" stroke-width="1.5"/>`],
+  // Dungeon
+  ['door', 'Door', 'Dungeon', '', `<rect x="2" y="15" width="36" height="10" fill="#8a5a2b" ${B}/><path d="M14 15v10M26 15v10" stroke="#5a3818"/><circle cx="30" cy="20" r="1.6" fill="#e0ab48"/>`],
+  ['door_locked', 'Locked door', 'Dungeon', 'block', `<rect x="2" y="15" width="36" height="10" fill="#6e4520" ${B}/><rect x="16" y="14" width="8" height="12" rx="1" fill="#9aa3ad" stroke="#2b1a0c"/><circle cx="20" cy="19" r="1.5" fill="#2b1a0c"/>`],
+  ['portcullis', 'Portcullis', 'Dungeon', 'block', `<path d="M1 17h38M1 23h38M5 13v14M12 13v14M19 13v14M26 13v14M33 13v14" stroke="#7d858c" stroke-width="2.5"/>`],
+  ['pillar', 'Pillar', 'Dungeon', 'block', `<circle cx="20" cy="20" r="14" fill="#8a837b" stroke="#2b2724" stroke-width="3"/><circle cx="16" cy="16" r="5" fill="rgba(255,255,255,.25)"/>`],
+  ['pillar_broken', 'Broken pillar', 'Dungeon', 'diff', `<path d="M8 26l4-12 9-4 8 5 3 10-7 7H13z" fill="#8a837b" stroke="#2b2724" stroke-width="2"/><circle cx="31" cy="31" r="3" fill="#6b6560"/><circle cx="8" cy="10" r="2" fill="#6b6560"/>`],
+  ['statue', 'Statue', 'Dungeon', 'block', `<circle cx="20" cy="20" r="15" fill="#6b6560" stroke="#2b2724" stroke-width="2"/><circle cx="20" cy="15" r="5" fill="#c9c2b8"/><path d="M12 30c0-6 4-9 8-9s8 3 8 9z" fill="#c9c2b8"/>`],
+  ['altar', 'Altar', 'Dungeon', 'block', `<rect x="5" y="10" width="30" height="20" fill="#c9c2b8" stroke="#2b2724" stroke-width="2"/><circle cx="12" cy="15" r="2" fill="#f5c542"/><circle cx="28" cy="15" r="2" fill="#f5c542"/><rect x="15" y="17" width="10" height="8" fill="#7a2030"/>`],
+  ['coffin', 'Coffin', 'Dungeon', 'block', `<path d="M14 3h12l5 9-3 25H12L9 12z" fill="#4a3020" stroke="#1a0f08" stroke-width="2"/><path d="M20 10v14M15 15h10" stroke="#c9b48a" stroke-width="2"/>`],
+  ['sarcophagus', 'Sarcophagus', 'Dungeon', 'block', `<rect x="9" y="3" width="22" height="34" rx="3" fill="#9a9088" stroke="#2b2724" stroke-width="2"/><circle cx="20" cy="11" r="4" fill="#c9c2b8"/><path d="M14 18h12v14H14z" fill="#b8ae9f"/>`],
+  ['bones', 'Bones', 'Dungeon', '', `<path d="M8 10l22 20M30 10L10 30" stroke="#e8e0cf" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="18" r="4" fill="#e8e0cf"/>`],
+  ['skulls', 'Skull pile', 'Dungeon', 'diff', `<g fill="#e8e0cf" stroke="#6b6560"><circle cx="13" cy="24" r="6"/><circle cx="27" cy="24" r="6"/><circle cx="20" cy="15" r="6"/></g><g fill="#2b2724"><circle cx="11" cy="23" r="1.3"/><circle cx="15" cy="23" r="1.3"/><circle cx="25" cy="23" r="1.3"/><circle cx="29" cy="23" r="1.3"/><circle cx="18" cy="14" r="1.3"/><circle cx="22" cy="14" r="1.3"/></g>`],
+  ['chains', 'Chains', 'Dungeon', '', `<g fill="none" stroke="#9aa3ad" stroke-width="2.5"><ellipse cx="9" cy="20" rx="4" ry="3"/><ellipse cx="16" cy="20" rx="4" ry="3"/><ellipse cx="23" cy="20" rx="4" ry="3"/><circle cx="32" cy="20" r="4"/></g>`],
+  ['torch', 'Wall torch', 'Dungeon', '', `<rect x="17" y="18" width="6" height="16" fill="#5a3818"/><path d="M20 4c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z" fill="#f08a24"/><path d="M20 9c2 3 3 4 3 6a3 3 0 0 1-6 0c0-2 1-3 3-6z" fill="#ffd36b"/>`],
+  ['brazier', 'Brazier', 'Dungeon', 'block', `<circle cx="20" cy="20" r="13" fill="#4a4540" stroke="#1a1410" stroke-width="2"/><circle cx="20" cy="20" r="9" fill="#c2410c"/><path d="M20 10c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#ffd36b"/>`],
+  ['lever', 'Lever', 'Dungeon', '', `<rect x="12" y="24" width="16" height="8" rx="2" fill="#4a4540"/><path d="M20 28L28 8" stroke="#9aa3ad" stroke-width="3"/><circle cx="28" cy="8" r="3.5" fill="#9b2c2c"/>`],
+  ['trapdoor', 'Trapdoor', 'Dungeon', '', `<rect x="6" y="6" width="28" height="28" fill="#6e4520" ${B}/><path d="M6 15h28M6 25h28" stroke="#4a2e14"/><circle cx="20" cy="30" r="2" fill="#9aa3ad"/>`],
+  ['spikes', 'Spike trap', 'Dungeon', 'diff', `<rect x="4" y="4" width="32" height="32" fill="#3b3631"/><g fill="#c9d0d6"><path d="M8 32l3-10 3 10zM18 32l3-10 3 10zM28 32l3-10 3 10zM13 20l3-10 3 10zM23 20l3-10 3 10z"/></g>`],
+  ['cage', 'Cage', 'Dungeon', 'block', `<rect x="5" y="5" width="30" height="30" fill="none" stroke="#7d858c" stroke-width="3"/><path d="M12 5v30M20 5v30M28 5v30" stroke="#7d858c" stroke-width="2"/>`],
+  ['stalagmite', 'Stalagmite', 'Dungeon', 'block', `<path d="M20 4l6 30H14z" fill="#7a6e62" stroke="#2b2724" stroke-width="2"/><path d="M9 34l3-12 3 12zM28 34l3-14 4 14z" fill="#6b6058" stroke="#2b2724"/>`],
+  ['web', 'Cobweb', 'Dungeon', 'diff', `<g fill="none" stroke="rgba(240,240,240,.85)" stroke-width="1.2"><path d="M0 0l40 40M0 20h40M20 0v40M40 0L0 40"/><path d="M8 8q12 6 24 0q-6 12 0 24q-12-6-24 0q6-12 0-24z"/><path d="M14 14q6 3 12 0q-3 6 0 12q-6-3-12 0q3-6 0-12z"/></g>`],
+  ['ladder', 'Ladder', 'Dungeon', '', `<path d="M12 2v36M28 2v36" stroke="#8a5a2b" stroke-width="3"/><path d="M12 8h16M12 16h16M12 24h16M12 32h16" stroke="#a87442" stroke-width="2.5"/>`],
+  // Nature & forest
+  ['tree', 'Oak tree', 'Forest', 'block', `<circle cx="20" cy="20" r="16" fill="#3f7a35" stroke="#1d3315" stroke-width="2"/><circle cx="14" cy="15" r="7" fill="#4f9142"/><circle cx="25" cy="24" r="6" fill="#356b2c"/>`],
+  ['pine', 'Pine tree', 'Forest', 'block', `<path d="M20 2l14 16h-6l8 10H4l8-10H6z" fill="#2f6b3a" stroke="#163a1d" stroke-width="2"/><rect x="18" y="28" width="4" height="8" fill="#5a3818"/>`],
+  ['tree_dead', 'Dead tree', 'Forest', 'block', `<g stroke="#5a4632" stroke-linecap="round" stroke-width="3"><path d="M20 20L6 8M20 20l14-10M20 20l-4 16M20 20l12 12M20 20L5 26"/></g><circle cx="20" cy="20" r="5" fill="#5a4632"/>`],
+  ['bush', 'Bush', 'Forest', 'diff', `<g fill="#4f8a3a" stroke="#244a1a" stroke-width="1.5"><circle cx="14" cy="22" r="8"/><circle cx="26" cy="22" r="8"/><circle cx="20" cy="14" r="8"/></g>`],
+  ['flowers', 'Flowers', 'Forest', '', `<circle cx="10" cy="12" r="3" fill="#e86a9a"/><circle cx="28" cy="10" r="3" fill="#f5c542"/><circle cx="20" cy="24" r="3" fill="#b38cff"/><circle cx="9" cy="30" r="3" fill="#f5c542"/><circle cx="31" cy="28" r="3" fill="#e86a9a"/>`],
+  ['rock', 'Rock', 'Forest', 'diff', `<path d="M10 28l2-12 10-6 9 6 2 12-10 4z" fill="#8a837b" stroke="#2b2724" stroke-width="2"/><path d="M12 16l10-2 9 2" stroke="rgba(255,255,255,.25)" fill="none" stroke-width="2"/>`],
+  ['boulder', 'Boulder', 'Forest', 'block', `<path d="M5 26l3-15 13-8 13 7 2 16-14 9z" fill="#77706a" stroke="#2b2724" stroke-width="2.5"/><path d="M9 13l12-6" stroke="rgba(255,255,255,.3)" stroke-width="3"/>`],
+  ['stump', 'Tree stump', 'Forest', 'diff', `<circle cx="20" cy="20" r="11" fill="#8a5a2b" stroke="#3b2410" stroke-width="2.5"/><circle cx="20" cy="20" r="7" fill="none" stroke="#c9a06b" stroke-width="1.5"/><circle cx="20" cy="20" r="3" fill="none" stroke="#c9a06b" stroke-width="1.5"/>`],
+  ['log', 'Fallen log', 'Forest', 'diff', `<rect x="2" y="13" width="36" height="14" rx="7" fill="#7a4e26" stroke="#3b2410" stroke-width="2"/><circle cx="33" cy="20" r="5" fill="#c9a06b" stroke="#3b2410"/>`],
+  ['tallgrass', 'Tall grass', 'Forest', 'diff', `<g stroke="#7ab04f" stroke-width="2" stroke-linecap="round"><path d="M6 34l2-14M10 34l-1-18M14 34l3-16M20 34l-2-20M24 34l2-15M29 34l-2-17M33 34l2-13"/></g>`],
+  ['mushrooms', 'Mushrooms', 'Forest', '', `<rect x="12" y="20" width="4" height="10" fill="#efe3c6"/><ellipse cx="14" cy="20" rx="8" ry="5" fill="#c2402c"/><rect x="25" y="24" width="3" height="7" fill="#efe3c6"/><ellipse cx="26.5" cy="24" rx="6" ry="4" fill="#b38cff"/>`],
+  ['campfire', 'Campfire', 'Forest', 'diff', `<g fill="#6e4520"><rect x="8" y="23" width="24" height="5" rx="2" transform="rotate(25 20 25)"/><rect x="8" y="23" width="24" height="5" rx="2" transform="rotate(-25 20 25)"/></g><path d="M20 6c5 6 8 10 8 14a8 8 0 0 1-16 0c0-4 3-8 8-14z" fill="#f08a24"/><path d="M20 13c2 3 4 5 4 7a4 4 0 0 1-8 0c0-2 2-4 4-7z" fill="#ffd36b"/>`],
+  ['tent', 'Tent', 'Forest', 'block', `<path d="M3 34L20 5l17 29z" fill="#b89a6a" stroke="#4a3720" stroke-width="2"/><path d="M20 5v29" stroke="#4a3720" stroke-width="2"/><path d="M16 34l4-9 4 9z" fill="#2b1a0c"/>`],
+  ['vines', 'Vines', 'Forest', 'diff', `<path d="M2 6c10 4 6 12 16 14s8 12 20 14" fill="none" stroke="#3f7a35" stroke-width="3"/><g fill="#5fa84a"><ellipse cx="9" cy="10" rx="3" ry="2"/><ellipse cx="18" cy="19" rx="3" ry="2"/><ellipse cx="27" cy="27" rx="3" ry="2"/><ellipse cx="34" cy="33" rx="3" ry="2"/></g>`],
+  ['reeds', 'Reeds', 'Forest', 'diff', `<g stroke="#6b8a3a" stroke-width="2"><path d="M12 36V12M20 36V8M28 36V14"/></g><g fill="#6e4520"><rect x="10" y="10" width="4" height="9" rx="2"/><rect x="18" y="6" width="4" height="9" rx="2"/><rect x="26" y="12" width="4" height="9" rx="2"/></g>`],
+  ['cactus', 'Cactus', 'Forest', 'block', `<path d="M17 36V8a3 3 0 0 1 6 0v28zM10 22v-6a2.5 2.5 0 0 1 5 0v4h2v5h-4a3 3 0 0 1-3-3zM30 18v6a3 3 0 0 1-3 3h-4v-5h2v-4a2.5 2.5 0 0 1 5 0z" fill="#4f8a3a" stroke="#244a1a" stroke-width="1.5"/>`],
+  ['stones', 'Stepping stones', 'Forest', '', `<g fill="#9a938a" stroke="#4a4540"><ellipse cx="10" cy="12" rx="6" ry="4"/><ellipse cx="26" cy="18" rx="7" ry="5"/><ellipse cx="14" cy="30" rx="6" ry="4"/></g>`, 'over'],
+  // Town & outdoors
+  ['well', 'Well', 'Town', 'block', `<circle cx="20" cy="20" r="15" fill="#8a837b" stroke="#2b2724" stroke-width="2"/><circle cx="20" cy="20" r="9" fill="#1d4f6e"/><path d="M5 20h30" stroke="#5a3818" stroke-width="3"/>`],
+  ['fountain', 'Fountain', 'Town', 'block', `<circle cx="20" cy="20" r="17" fill="#9a938a" stroke="#4a4540" stroke-width="2"/><circle cx="20" cy="20" r="13" fill="#2f6f9a"/><circle cx="20" cy="20" r="8" fill="none" stroke="#8fd0f0" stroke-dasharray="2 3"/><circle cx="20" cy="20" r="4" fill="#c9c2b8"/>`],
+  ['cart', 'Cart', 'Town', 'block', `<rect x="6" y="8" width="28" height="22" fill="#8a5a2b" ${B}/><path d="M6 15h28M6 22h28" stroke="#5a3818"/><rect x="2" y="12" width="4" height="14" fill="#3b3631"/><rect x="34" y="12" width="4" height="14" fill="#3b3631"/>`],
+  ['stall', 'Market stall', 'Town', 'block', `<rect x="3" y="12" width="34" height="22" fill="#8a5a2b" ${B}/><path d="M2 4h36v9H2z" fill="#c2402c"/><path d="M8 4v9M16 4v9M24 4v9M32 4v9" stroke="#f3ead8" stroke-width="3"/><circle cx="12" cy="22" r="3" fill="#e86a3a"/><circle cx="20" cy="24" r="3" fill="#e0ab48"/><circle cx="28" cy="22" r="3" fill="#5fbf6a"/>`],
+  ['fence', 'Fence', 'Town', 'block', `<path d="M0 16h40M0 24h40" stroke="#8a5a2b" stroke-width="3"/><g fill="#a87442" stroke="#3b2410"><rect x="6" y="10" width="5" height="20"/><rect x="18" y="10" width="5" height="20"/><rect x="30" y="10" width="5" height="20"/></g>`],
+  ['hay', 'Hay bale', 'Town', 'block', `<rect x="6" y="9" width="28" height="22" rx="3" fill="#d9b44a" stroke="#7a5a14" stroke-width="2"/><path d="M13 9v22M27 9v22" stroke="#7a5a14" stroke-width="2"/><path d="M8 15l4 2M20 13l3 3M16 24l4 2M26 22l4 2" stroke="#a8862a"/>`],
+  ['sign', 'Signpost', 'Town', '', `<rect x="18.5" y="6" width="3" height="30" fill="#5a3818"/><path d="M6 8h20l5 4-5 4H6z" fill="#a87442" stroke="#3b2410"/><path d="M34 18H14l-5 4 5 4h20z" fill="#a87442" stroke="#3b2410"/>`],
+  ['lamp', 'Lamp post', 'Town', 'block', `<circle cx="20" cy="20" r="15" fill="rgba(255,210,107,.25)"/><circle cx="20" cy="20" r="5" fill="#ffd36b" stroke="#3b3631" stroke-width="2.5"/>`],
+  ['anvil', 'Anvil', 'Town', 'block', `<path d="M6 14h22c4 0 7 2 8 5H26v4h-4v6h6v4H12v-4h6v-6h-4v-4c-5 0-8-2-8-5z" fill="#6b7178" stroke="#2b2724" stroke-width="1.5"/>`],
+  ['forge', 'Forge', 'Town', 'block', `<rect x="3" y="6" width="34" height="28" rx="3" fill="#4a4540" stroke="#1a1410" stroke-width="2"/><rect x="9" y="12" width="22" height="16" rx="2" fill="#c2410c"/><path d="M12 24c3-6 6-3 8-9 2 6 6 4 8 9z" fill="#ffd36b"/>`],
+  ['dummy', 'Training dummy', 'Town', 'block', `<rect x="18" y="16" width="4" height="20" fill="#5a3818"/><rect x="6" y="18" width="28" height="4" fill="#5a3818"/><circle cx="20" cy="12" r="7" fill="#d9b44a" stroke="#7a5a14" stroke-width="2"/><circle cx="20" cy="12" r="2.5" fill="#c2402c"/>`],
+  ['boat', 'Rowboat', 'Town', 'block', `<path d="M20 2c8 6 10 16 9 30-2 4-16 4-18 0-1-14 1-24 9-30z" fill="#8a5a2b" ${B}/><path d="M13 14h14M12 22h16M12 29h16" stroke="#5a3818" stroke-width="2"/>`],
+  ['bridge', 'Bridge planks', 'Town', '', `<rect x="2" y="0" width="36" height="40" fill="#8a5a2b"/><path d="M2 8h36M2 16h36M2 24h36M2 32h36" stroke="#4a2e14" stroke-width="2"/><path d="M3 0v40M37 0v40" stroke="#3b2410" stroke-width="3"/>`, 'over'],
+  ['stonewall', 'Low stone wall', 'Town', 'diff', `<rect x="0" y="13" width="40" height="14" fill="#8a837b" stroke="#2b2724" stroke-width="2"/><path d="M10 13v14M22 13v14M32 13v14M0 20h40" stroke="#4a4540"/>`],
+  // Treasure & gear
+  ['gold', 'Gold pile', 'Treasure', '', `<g fill="#e0ab48" stroke="#8a6414"><circle cx="14" cy="24" r="5"/><circle cx="24" cy="26" r="5"/><circle cx="19" cy="17" r="5"/><circle cx="28" cy="18" r="4"/><circle cx="10" cy="15" r="3.5"/></g>`],
+  ['gems', 'Gems', 'Treasure', '', `<path d="M10 14l5-5h6l5 5-8 10z" fill="#3fb8e0" stroke="#1a5a70"/><path d="M22 26l3-4h5l3 4-5.5 7z" fill="#e0405a" stroke="#701a2a"/><path d="M8 28l3-3h4l3 3-5 5z" fill="#5fbf6a" stroke="#1d5a2a"/>`],
+  ['potion', 'Potion', 'Treasure', '', `<path d="M16 6h8v4h-1v6c5 2 8 6 8 11a11 11 0 0 1-22 0c0-5 3-9 8-11v-6h-1z" fill="#c040a0" stroke="#3b1030" stroke-width="2"/><circle cx="16" cy="26" r="2.5" fill="rgba(255,255,255,.5)"/>`],
+  ['scroll', 'Scroll', 'Treasure', '', `<rect x="8" y="10" width="24" height="20" fill="#efe3c6" stroke="#7a5a2e" stroke-width="1.5"/><rect x="5" y="7" width="30" height="5" rx="2.5" fill="#c9ad7a" stroke="#7a5a2e"/><rect x="5" y="28" width="30" height="5" rx="2.5" fill="#c9ad7a" stroke="#7a5a2e"/><path d="M12 16h16M12 20h12M12 24h14" stroke="#7a5a2e"/>`],
+  ['weapons', 'Weapon rack', 'Treasure', 'block', `<rect x="2" y="16" width="36" height="8" fill="#5a3818" stroke="#2b1a0c" stroke-width="1.5"/><path d="M8 4v32M16 4v32M24 4v32M32 4v32" stroke="#c9d0d6" stroke-width="2.5"/><path d="M5 30h6M13 30h6M21 30h6M29 30h6" stroke="#5a3818" stroke-width="2.5"/>`],
+  ['armor', 'Armor stand', 'Treasure', 'block', `<path d="M12 8h16l3 6-3 3v15H12V17l-3-3z" fill="#9aa3ad" stroke="#3b4148" stroke-width="2"/><circle cx="20" cy="6" r="4" fill="#7d858c" stroke="#3b4148"/>`],
+  ['books', 'Book stack', 'Treasure', '', `<rect x="9" y="26" width="22" height="6" fill="#9b2c2c" stroke="#2b1a0c"/><rect x="11" y="20" width="19" height="6" fill="#2c4f9b" stroke="#2b1a0c"/><rect x="10" y="14" width="18" height="6" fill="#2f7a3a" stroke="#2b1a0c"/><rect x="12" y="8" width="16" height="6" fill="#e0ab48" stroke="#2b1a0c"/>`],
+  ['crystal', 'Crystal', 'Treasure', 'block', `<path d="M20 3l6 12-6 22-6-22z" fill="#8fd8f0" stroke="#2f7fa0" stroke-width="1.5"/><path d="M10 14l4 6-3 12-4-11zM30 14l3 7-4 11-3-12z" fill="#b8e8f8" stroke="#2f7fa0"/>`],
+  ['orb', 'Crystal ball', 'Treasure', 'block', `<rect x="12" y="28" width="16" height="6" rx="2" fill="#5a3818"/><circle cx="20" cy="18" r="11" fill="#7a5cd1" stroke="#3a2470" stroke-width="2"/><circle cx="16" cy="14" r="3.5" fill="rgba(255,255,255,.55)"/>`],
+  ['key', 'Key', 'Treasure', '', `<circle cx="12" cy="20" r="7" fill="none" stroke="#e0ab48" stroke-width="3.5"/><path d="M19 20h17M30 20v6M35 20v5" stroke="#e0ab48" stroke-width="3.5"/>`],
+  ['shield', 'Shield', 'Treasure', '', `<path d="M20 4l13 5v9c0 9-6 15-13 18-7-3-13-9-13-18V9z" fill="#2c4f9b" stroke="#c9c2b8" stroke-width="2"/><path d="M20 9v22M11 17h18" stroke="#e0ab48" stroke-width="2.5"/>`],
+  // Magic & hazards
+  ['fire', 'Fire', 'Magic', 'diff', `<path d="M20 3c6 7 11 12 11 19a11 11 0 0 1-22 0c0-5 3-9 6-12 0 4 2 6 4 6-2-5-1-9 1-13z" fill="#f08a24"/><path d="M20 15c3 4 6 6 6 10a6 6 0 0 1-12 0c0-3 3-6 6-10z" fill="#ffd36b"/>`],
+  ['circle', 'Magic circle', 'Magic', '', `<circle cx="20" cy="20" r="17" fill="none" stroke="#b38cff" stroke-width="2"/><circle cx="20" cy="20" r="12" fill="none" stroke="#b38cff" stroke-width="1.2"/><path d="M20 5l13 22H7zM20 35L7 13h26z" fill="none" stroke="#d8c4ff" stroke-width="1.2"/>`],
+  ['rune', 'Glowing rune', 'Magic', '', `<circle cx="20" cy="20" r="13" fill="rgba(80,170,255,.2)" stroke="#5ab0ff" stroke-width="2"/><path d="M14 12l12 16M26 12L14 28M20 10v20" stroke="#8fd0ff" stroke-width="2"/>`],
+  ['portal', 'Portal', 'Magic', '', `<ellipse cx="20" cy="20" rx="13" ry="17" fill="#3a1a6a" stroke="#b38cff" stroke-width="3"/><ellipse cx="20" cy="20" rx="8" ry="11" fill="none" stroke="#7a5cd1" stroke-width="2"/><ellipse cx="20" cy="20" rx="3.5" ry="5" fill="#d8c4ff"/>`],
+  ['poison', 'Poison cloud', 'Magic', 'diff', `<g fill="rgba(140,200,60,.6)"><circle cx="13" cy="20" r="9"/><circle cx="25" cy="16" r="10"/><circle cx="25" cy="27" r="8"/><circle cx="14" cy="30" r="6"/></g>`],
+  ['darkness', 'Magical darkness', 'Magic', '', `<rect width="40" height="40" fill="rgba(0,0,0,.72)"/><circle cx="20" cy="20" r="10" fill="rgba(0,0,0,.5)"/>`],
+  ['frost', 'Frost', 'Magic', 'diff', `<g stroke="#bfe9ff" stroke-width="2" stroke-linecap="round" fill="none"><path d="M20 4v32M6 12l28 16M34 12L6 28"/><path d="M16 7l4 4 4-4M16 33l4-4 4 4"/></g>`],
+  ['acid', 'Acid pool', 'Magic', 'diff', `<path d="M6 22c0-8 8-14 16-12s14 6 12 14-12 12-20 10S6 28 6 22z" fill="#8ed14a" stroke="#4a7a1a" stroke-width="2"/><circle cx="16" cy="18" r="2" fill="#d8ff9a"/><circle cx="26" cy="24" r="3" fill="#d8ff9a"/>`],
+  ['lightning', 'Lightning', 'Magic', '', `<path d="M24 2L10 22h9l-4 16 16-22h-9z" fill="#ffe14a" stroke="#a88a10" stroke-width="1.5"/>`],
+  ['light', 'Light source', 'Magic', '', `<circle cx="20" cy="20" r="18" fill="rgba(255,220,120,.25)"/><circle cx="20" cy="20" r="8" fill="rgba(255,230,150,.65)"/>`],
+  ['blood', 'Blood pool', 'Magic', '', `<path d="M8 20c0-7 6-12 13-11s12 5 11 12-9 11-15 10-9-5-9-11z" fill="#8a1a1a"/><circle cx="31" cy="30" r="3" fill="#8a1a1a"/>`],
+  ['thorns', 'Thorns', 'Magic', 'diff', `<g stroke="#5a7a2a" stroke-width="2.5" fill="none"><path d="M2 30c8-12 14-4 20-14s12-8 16-12"/><path d="M4 12c8 4 12 10 18 10s10 6 14 14"/></g><g fill="#c9d090"><path d="M10 22l-2-4 4 2zM20 17l1-4 2 4zM30 10l3-2-1 4zM14 16l-3-1 3-2zM28 26l3 1-3 2z"/></g>`],
+  ['wind', 'Strong wind', 'Magic', 'diff', `<g fill="none" stroke="#c9d6df" stroke-width="2" stroke-linecap="round"><path d="M6 10h26M10 17h22M14 24h16M17 31h10"/></g>`],
+  ['tentacle', 'Tentacles', 'Magic', 'diff', `<g fill="none" stroke="#6b3a8a" stroke-width="4" stroke-linecap="round"><path d="M8 36c0-10 8-8 6-18s4-12 6-14"/><path d="M24 36c0-8-6-10-2-18s8-8 10-10"/></g>`],
+  ['grease', 'Grease', 'Magic', 'diff', `<path d="M5 20c0-8 7-13 15-13s15 5 15 13-7 13-15 13S5 28 5 20z" fill="rgba(60,50,30,.75)"/><ellipse cx="15" cy="15" rx="5" ry="2.5" fill="rgba(255,255,255,.18)"/>`]
+];
+/* Port setting pack, part 2: 88 items */
+OBJ_DEF.push(
+  // Port & docks (16)
+  ['bollard', 'Mooring post', 'Port', 'block', `<circle cx="20" cy="20" r="9" fill="#3b3631" stroke="#111" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#5d5853"/><path d="M8 20h24" stroke="#c9ad7a" stroke-width="2.5"/>`],
+  ['rope', 'Coiled rope', 'Port', '', `<g fill="none" stroke="#c9ad7a" stroke-width="2.5"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="5"/></g>`],
+  ['anchor', 'Anchor', 'Port', 'diff', `<g fill="none" stroke="#5d6670" stroke-width="3.5" stroke-linecap="round"><path d="M20 9v25M12 13h16M8 24c2 7 7 10 12 10s10-3 12-10"/></g><circle cx="20" cy="6" r="3" fill="none" stroke="#5d6670" stroke-width="2.5"/>`],
+  ['cargo', 'Cargo stack', 'Port', 'block', `<rect x="3" y="3" width="20" height="20" fill="#a87442" ${B}/><rect x="17" y="17" width="20" height="20" fill="#8a5a2b" ${B}/><path d="M3 3l20 20M17 17l20 20" stroke="#5a3818" stroke-width="2"/>`],
+  ['cargonet', 'Netted cargo', 'Port', 'block', `<rect x="4" y="6" width="32" height="28" rx="6" fill="#a87442"/><g stroke="#c9ad7a" stroke-width="1.5"><path d="M4 14h32M4 22h32M4 30h32M12 6v28M20 6v28M28 6v28"/></g>`],
+  ['crane', 'Dock crane', 'Port', 'block', `<rect x="12" y="12" width="16" height="16" fill="#5a3818" ${B}/><path d="M20 20L37 4" stroke="#8a5a2b" stroke-width="4"/><path d="M37 4v14" stroke="#c9ad7a" stroke-width="1.5"/><path d="M34 18h6l-3 4z" fill="#5d6670"/>`],
+  ['lobstertrap', 'Lobster trap', 'Port', 'diff', `<rect x="6" y="10" width="28" height="20" rx="6" fill="#8a6238" ${B}/><path d="M6 17h28M6 23h28M13 10v20M20 10v20M27 10v20" stroke="#c9ad7a" stroke-width="1.2"/>`],
+  ['fishnet', 'Fishing net', 'Port', 'diff', `<path d="M2 8c10 4 26 0 36 4v20c-10-4-26 0-36-4z" fill="rgba(201,173,122,.25)" stroke="#c9ad7a" stroke-width="1.5"/><g stroke="#c9ad7a" stroke-width="1"><path d="M2 16c10 4 26 0 36 4M2 24c10 4 26 0 36 4M10 9v21M20 8v22M30 9v21"/></g>`],
+  ['fishbasket', 'Fish basket', 'Port', 'block', `<ellipse cx="20" cy="22" rx="14" ry="11" fill="#a87442" ${B}/><ellipse cx="20" cy="18" rx="11" ry="6" fill="#5a3818"/><path d="M12 18l6-2 4 2-4 2zM20 16l6-2 4 2-4 2z" fill="#9fb8c8"/>`],
+  ['gangplank', 'Gangplank', 'Port', '', `<rect x="12" y="0" width="16" height="40" fill="#8a6238" stroke="#3b2814" stroke-width="1.5"/><path d="M12 6h16M12 14h16M12 22h16M12 30h16M12 38h16" stroke="#5a3818" stroke-width="2.5"/>`, 'over'],
+  ['harborbell', 'Harbor bell', 'Port', 'block', `<rect x="6" y="4" width="28" height="4" fill="#5a3818"/><path d="M12 30c0-12 3-20 8-20s8 8 8 20z" fill="#c99a3a" stroke="#6e4f14" stroke-width="2"/><rect x="10" y="29" width="20" height="4" rx="2" fill="#a87a24"/>`],
+  ['piling', 'Pier piling', 'Port', 'block', `<circle cx="20" cy="20" r="8" fill="#5a3818" stroke="#2b1a0c" stroke-width="2"/><circle cx="20" cy="20" r="4" fill="none" stroke="#8a6238"/>`],
+  ['buoy', 'Buoy', 'Port', 'diff', `<circle cx="20" cy="20" r="11" fill="#d9483b" stroke="#6e1a12" stroke-width="2"/><path d="M9 20h22" stroke="#f3ead8" stroke-width="4"/>`],
+  ['lifering', 'Life ring', 'Port', '', `<circle cx="20" cy="20" r="12" fill="none" stroke="#f3ead8" stroke-width="7"/><g stroke="#d9483b" stroke-width="7"><path d="M20 8v4M20 28v4M8 20h4M28 20h4"/></g>`],
+  ['lighthouse', 'Lighthouse', 'Port', 'block', `<circle cx="20" cy="20" r="17" fill="#f3ead8" stroke="#6b6560" stroke-width="2"/><circle cx="20" cy="20" r="11" fill="#d9483b"/><circle cx="20" cy="20" r="6" fill="#ffd36b"/>`],
+  ['fishrack', 'Fish drying rack', 'Port', 'block', `<path d="M4 10h32M4 30h32" stroke="#5a3818" stroke-width="3"/><g fill="#9fb8c8" stroke="#4a6070"><path d="M8 12l3 6-3 4-3-4zM17 12l3 6-3 4-3-4zM26 12l3 6-3 4-3-4zM34 12l3 6-3 4-3-4z"/></g>`],
+  // Ship (16)
+  ['mast', 'Mast', 'Ship', 'block', `<path d="M2 20h36" stroke="#5a3818" stroke-width="3"/><circle cx="20" cy="20" r="7" fill="#6e4520" stroke="#2b1a0c" stroke-width="2"/><circle cx="20" cy="20" r="3" fill="#a87442"/>`],
+  ['sail', 'Furled sail', 'Ship', 'diff', `<rect x="2" y="15" width="36" height="10" rx="5" fill="#e8dfc8" stroke="#8a7a5a" stroke-width="1.5"/><path d="M10 15v10M20 15v10M30 15v10" stroke="#8a7a5a"/>`],
+  ['wheel', "Ship's wheel", 'Ship', 'block', `<g stroke="#8a5a2b" stroke-width="2.5" stroke-linecap="round"><path d="M20 3v34M3 20h34M8 8l24 24M32 8L8 32"/></g><circle cx="20" cy="20" r="12" fill="none" stroke="#8a5a2b" stroke-width="3"/><circle cx="20" cy="20" r="4" fill="#5a3818"/>`],
+  ['capstan', 'Capstan', 'Ship', 'block', `<g stroke="#a87442" stroke-width="3" stroke-linecap="round"><path d="M20 2v8M20 30v8M2 20h8M30 20h8"/></g><circle cx="20" cy="20" r="10" fill="#6e4520" stroke="#2b1a0c" stroke-width="2"/>`],
+  ['cannon', 'Cannon', 'Ship', 'block', `<rect x="6" y="10" width="12" height="20" rx="2" fill="#6e4520"/><rect x="8" y="14" width="26" height="12" rx="4" fill="#3b3631" stroke="#111" stroke-width="1.5"/><circle cx="34" cy="20" r="4" fill="#1a1410"/>`],
+  ['cannonballs', 'Cannonballs', 'Ship', 'diff', `<g fill="#2b2724" stroke="#000"><circle cx="13" cy="25" r="6"/><circle cx="27" cy="25" r="6"/><circle cx="20" cy="14" r="6"/></g><circle cx="11" cy="23" r="1.5" fill="#6b6560"/>`],
+  ['hatch', 'Deck hatch', 'Ship', '', `<rect x="6" y="6" width="28" height="28" fill="#5a3818" ${B}/><g stroke="#2b1a0c" stroke-width="1.5"><path d="M6 13h28M6 20h28M6 27h28M13 6v28M20 6v28M27 6v28"/></g>`],
+  ['ropeladder', 'Rope ladder', 'Ship', '', `<path d="M13 0v40M27 0v40" stroke="#c9ad7a" stroke-width="2.5"/><path d="M13 6h14M13 14h14M13 22h14M13 30h14M13 38h14" stroke="#8a5a2b" stroke-width="3"/>`],
+  ['hammock', 'Hammock', 'Ship', 'diff', `<path d="M4 14c10 14 22 14 32 0" fill="#c9ad7a" stroke="#6e5030" stroke-width="2"/><path d="M4 14L1 8M36 14l3-6" stroke="#6e5030" stroke-width="2"/>`],
+  ['oars', 'Oars', 'Ship', '', `<g stroke="#a87442" stroke-width="2.5" stroke-linecap="round"><path d="M6 34L30 6M12 36L36 10"/></g><g fill="#8a5a2b"><ellipse cx="31" cy="5" rx="3" ry="6" transform="rotate(40 31 5)"/><ellipse cx="37" cy="9" rx="3" ry="6" transform="rotate(40 37 9)"/></g>`],
+  ['figurehead', 'Figurehead', 'Ship', 'block', `<path d="M20 2c8 0 12 6 12 12 0 10-6 18-12 24-6-6-12-14-12-24C8 8 12 2 20 2z" fill="#c99a3a" stroke="#6e4f14" stroke-width="2"/><circle cx="20" cy="12" r="4" fill="#e0c07a"/>`],
+  ['charttable', 'Chart table', 'Ship', 'block', `<rect x="3" y="7" width="34" height="26" fill="#6e4520" ${B}/><rect x="7" y="10" width="26" height="20" fill="#e8dcb8"/><path d="M10 26q6-10 12-4t8-10" stroke="#9b2c2c" fill="none" stroke-width="1.5" stroke-dasharray="2 2"/><path d="M27 13l2 2-2 2-2-2z" fill="#2c4f9b"/>`],
+  ['shiplantern', 'Ship lantern', 'Ship', '', `<circle cx="20" cy="20" r="14" fill="rgba(255,200,90,.25)"/><rect x="14" y="13" width="12" height="15" rx="2" fill="#ffd36b" stroke="#3b3631" stroke-width="2.5"/><path d="M14 18h12M14 23h12" stroke="#3b3631"/>`],
+  ['rumbarrel', 'Rum barrel', 'Ship', 'block', `<circle cx="20" cy="20" r="14" fill="#6e4520" ${B}/><circle cx="20" cy="20" r="10" fill="none" stroke="#3b3631" stroke-width="2.5"/><path d="M15 15l10 10M25 15L15 25" stroke="#9b2c2c" stroke-width="3"/>`],
+  ['rigging', 'Rigging', 'Ship', 'diff', `<g stroke="#c9ad7a" stroke-width="1.3" fill="none"><path d="M0 40L20 0L40 40M5 30h30M10 20h20M15 10h10M0 40L40 0"/></g>`],
+  ['crowsnest', "Crow's nest", 'Ship', 'block', `<circle cx="20" cy="20" r="15" fill="#8a5a2b" ${B}/><circle cx="20" cy="20" r="10" fill="#5a3818"/><circle cx="20" cy="20" r="4" fill="#3b2410"/>`],
+  // Market (18)
+  ['mtent', 'Striped tent', 'Market', 'block', `<rect x="1" y="1" width="38" height="38" rx="3" fill="#f3ead8" stroke="#6e4520" stroke-width="2"/><path d="M6 1v38M16 1v38M26 1v38M36 1v38" stroke="#c2402c" stroke-width="4"/><circle cx="20" cy="20" r="3" fill="#6e4520"/>`],
+  ['awning', 'Awning', 'Market', '', `<path d="M0 4h40v12H0z" fill="#2c6f6a"/><path d="M5 4v12M15 4v12M25 4v12M35 4v12" stroke="#e8dfc8" stroke-width="4"/><path d="M0 16q5 4 10 0t10 0 10 0 10 0" fill="#2c6f6a"/>`],
+  ['fishstall', 'Fish stall', 'Market', 'block', `<rect x="3" y="10" width="34" height="22" fill="#8a5a2b" ${B}/><rect x="6" y="13" width="28" height="16" fill="#cfe3ea"/><g fill="#7d97a8"><path d="M9 17l6-2 4 2-4 2zM20 22l6-2 4 2-4 2zM10 25l6-2 4 2-4 2z"/></g>`],
+  ['fruitstall', 'Fruit stall', 'Market', 'block', `<rect x="3" y="10" width="34" height="22" fill="#8a5a2b" ${B}/><circle cx="11" cy="18" r="4" fill="#d9483b"/><circle cx="20" cy="17" r="4" fill="#e0ab48"/><circle cx="29" cy="18" r="4" fill="#5fbf6a"/><circle cx="15" cy="25" r="4" fill="#e86a3a"/><circle cx="25" cy="25" r="4" fill="#8a3a8a"/>`],
+  ['spices', 'Spice sacks', 'Market', 'block', `<g stroke="#5a4020" stroke-width="1.5" fill="#c9ad7a"><circle cx="12" cy="14" r="8"/><circle cx="28" cy="14" r="8"/><circle cx="20" cy="28" r="8"/></g><circle cx="12" cy="14" r="5" fill="#c2401c"/><circle cx="28" cy="14" r="5" fill="#e0b030"/><circle cx="20" cy="28" r="5" fill="#6b4a2a"/>`],
+  ['cloth', 'Cloth bolts', 'Market', 'diff', `<g stroke="#2b1a0c" stroke-width="1"><rect x="4" y="6" width="32" height="7" rx="3.5" fill="#2c4f9b"/><rect x="4" y="16" width="32" height="7" rx="3.5" fill="#9b2c2c"/><rect x="4" y="26" width="32" height="7" rx="3.5" fill="#c99a3a"/></g>`],
+  ['pottery', 'Pottery', 'Market', 'diff', `<g stroke="#5a3010" stroke-width="1.5"><path d="M10 12h8l2 6-2 16h-8l-2-16z" fill="#b8643a"/><path d="M24 16h7l2 5-2 13h-7l-2-13z" fill="#c9784a"/></g>`],
+  ['rugs', 'Rug seller', 'Market', '', `<rect x="4" y="5" width="32" height="30" fill="#7a2030"/><rect x="8" y="9" width="24" height="22" fill="none" stroke="#c99a3a" stroke-width="2"/><path d="M20 12l6 8-6 8-6-8z" fill="#23407a"/>`],
+  ['parrot', 'Parrot cage', 'Market', 'block', `<circle cx="20" cy="22" r="13" fill="none" stroke="#c99a3a" stroke-width="2"/><path d="M12 12v20M20 9v26M28 12v20" stroke="#c99a3a" stroke-width="1.2"/><circle cx="20" cy="22" r="5" fill="#3fa84a"/><path d="M20 22l4 2-4 1z" fill="#e0ab48"/><circle cx="19" cy="20" r="1.2" fill="#d9483b"/>`],
+  ['scales', 'Merchant scales', 'Market', '', `<path d="M20 6v26M8 10h24" stroke="#c99a3a" stroke-width="2.5"/><path d="M4 18l4-8 4 8zM28 18l4-8 4 8z" fill="none" stroke="#c99a3a" stroke-width="1.5"/><path d="M3 18h10a5 3 0 0 1-10 0zM27 18h10a5 3 0 0 1-10 0z" fill="#c99a3a"/><rect x="14" y="32" width="12" height="4" fill="#6e4520"/>`],
+  ['moneybox', 'Coin box', 'Market', '', `<rect x="9" y="12" width="22" height="16" rx="2" fill="#5a6370" stroke="#22262b" stroke-width="2"/><rect x="17" y="17" width="6" height="6" fill="#e0ab48"/><g fill="#e0ab48" stroke="#8a6414"><circle cx="8" cy="32" r="3"/><circle cx="32" cy="33" r="3"/></g>`],
+  ['amphora', 'Amphora', 'Market', 'diff', `<path d="M16 4h8v4c5 3 7 8 7 14 0 8-5 14-11 14S9 30 9 22c0-6 2-11 7-14z" fill="#b8643a" stroke="#5a3010" stroke-width="2"/><path d="M11 18h18" stroke="#2b1a0c" stroke-width="2"/>`],
+  ['breadstall', 'Bread stall', 'Market', 'block', `<rect x="3" y="10" width="34" height="22" fill="#8a5a2b" ${B}/><g fill="#d9a050" stroke="#8a5a20"><ellipse cx="12" cy="18" rx="6" ry="3.5"/><ellipse cx="27" cy="18" rx="6" ry="3.5"/><circle cx="20" cy="26" r="4"/></g>`],
+  ['flowercart', 'Flower cart', 'Market', 'block', `<rect x="5" y="10" width="30" height="20" fill="#8a5a2b" ${B}/><circle cx="11" cy="15" r="3" fill="#e86a9a"/><circle cx="18" cy="14" r="3" fill="#f5c542"/><circle cx="25" cy="16" r="3" fill="#b38cff"/><circle cx="30" cy="13" r="3" fill="#e86a3a"/><circle cx="14" cy="22" r="3" fill="#f3ead8"/><circle cx="9" cy="32" r="4" fill="#3b3631"/><circle cx="31" cy="32" r="4" fill="#3b3631"/>`],
+  ['flagpole', 'Banner pole', 'Market', 'block', `<circle cx="10" cy="30" r="4" fill="#5a3818"/><path d="M10 30V4" stroke="#8a5a2b" stroke-width="2.5"/><path d="M10 4h22l-5 6 5 6H10z" fill="#2c6f6a" stroke="#123a38"/>`],
+  ['stringlights', 'String lanterns', 'Market', '', `<path d="M0 10q20 14 40 0" stroke="#3b3631" fill="none" stroke-width="1.2"/><g fill="#ffd36b"><circle cx="6" cy="13" r="2.5"/><circle cx="14" cy="16" r="2.5"/><circle cx="22" cy="17" r="2.5"/><circle cx="30" cy="15" r="2.5"/><circle cx="37" cy="12" r="2.5"/></g>`],
+  ['applecrate', 'Apple crate', 'Market', 'block', `<rect x="6" y="8" width="28" height="24" fill="#a87442" ${B}/><g fill="#d9483b"><circle cx="13" cy="15" r="4"/><circle cx="21" cy="14" r="4"/><circle cx="28" cy="16" r="4"/><circle cx="16" cy="23" r="4"/><circle cx="25" cy="24" r="4"/></g>`],
+  ['foodcart', 'Food cart', 'Market', 'block', `<rect x="4" y="8" width="32" height="22" rx="3" fill="#c2402c" ${B}/><rect x="8" y="12" width="24" height="8" fill="#3b3631"/><path d="M14 10c0-4 2-6 0-8M20 10c0-4 2-6 0-8M26 10c0-4 2-6 0-8" stroke="rgba(255,255,255,.5)" fill="none"/><circle cx="10" cy="32" r="4" fill="#3b3631"/><circle cx="30" cy="32" r="4" fill="#3b3631"/>`],
+  // Coast (14)
+  ['palm', 'Palm tree', 'Coast', 'block', `<g fill="#3f8a3a" stroke="#1d4a1a" stroke-width="1"><path d="M20 20L4 12q8-6 16 8z"/><path d="M20 20L36 12q-8-6-16 8z"/><path d="M20 20L8 34q2-10 12-14z"/><path d="M20 20L32 34q-2-10-12-14z"/><path d="M20 20L20 2q6 8 0 18z"/></g><circle cx="20" cy="20" r="3" fill="#8a5a2b"/>`],
+  ['driftwood', 'Driftwood', 'Coast', 'diff', `<path d="M3 26c8-6 20-2 34-10" stroke="#b8a68a" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M18 22l-4-8M26 18l6 6" stroke="#b8a68a" stroke-width="3" stroke-linecap="round"/>`],
+  ['seastack', 'Sea rock', 'Coast', 'block', `<path d="M8 30l4-18 10-8 9 7 3 20-12 6z" fill="#5a4e42" stroke="#2b2420" stroke-width="2"/><path d="M14 12l8-6" stroke="#f3ead8" stroke-width="2" opacity=".6"/>`],
+  ['shells', 'Seashells', 'Coast', '', `<path d="M8 14a6 6 0 0 1 12 0z" fill="#f0c8b0" stroke="#a87060"/><path d="M24 26a6 6 0 0 1 12 0z" fill="#f3ead8" stroke="#a89880"/><circle cx="14" cy="30" r="3" fill="#e8b898"/>`],
+  ['crab', 'Crab', 'Coast', '', `<g stroke="#d9483b" stroke-width="2"><path d="M12 20l-6-6M28 20l6-6M13 25l-5 3M27 25l5 3"/></g><ellipse cx="20" cy="22" rx="8" ry="6" fill="#d9483b" stroke="#6e1a12" stroke-width="1.5"/><circle cx="6" cy="13" r="3" fill="#d9483b"/><circle cx="34" cy="13" r="3" fill="#d9483b"/>`],
+  ['starfish', 'Starfish', 'Coast', '', `<path d="M20 4l4 11 11 1-9 7 3 11-9-6-9 6 3-11-9-7 11-1z" fill="#e86a3a" stroke="#8a3a1a" stroke-width="1.5"/>`],
+  ['coral', 'Coral', 'Coast', 'diff', `<g stroke="#e86a7a" stroke-width="3" stroke-linecap="round" fill="none"><path d="M20 36V20M20 26l-8-8M20 22l8-10M12 18l-2-8M28 12l4-6"/></g>`],
+  ['gulls', 'Seagulls', 'Coast', '', `<g fill="none" stroke="#f3ead8" stroke-width="2" stroke-linecap="round"><path d="M6 14q4-4 7 0q3-4 7 0"/><path d="M20 26q4-4 7 0q3-4 7 0"/></g>`],
+  ['dunegrass', 'Dune grass', 'Coast', 'diff', `<g stroke="#a8a84a" stroke-width="2" stroke-linecap="round" fill="none"><path d="M10 34q-2-10 2-20M14 34q2-12-4-22M20 34q0-12 4-24M26 34q2-10 6-18M30 34q-2-8 0-14"/></g>`],
+  ['kelp', 'Kelp', 'Coast', 'diff', `<g stroke="#3a5a2a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M10 38q-4-8 2-14t-2-14t4-8"/><path d="M26 38q4-8-2-14t2-14"/></g><g fill="#5a7a3a"><ellipse cx="12" cy="20" rx="3" ry="1.5"/><ellipse cx="26" cy="24" rx="3" ry="1.5"/></g>`],
+  ['washedcrate', 'Washed-up crate', 'Coast', 'block', `<g transform="rotate(20 20 20)"><rect x="8" y="8" width="24" height="24" fill="#8a7a5a" ${B}/><path d="M8 8l24 24" stroke="#5a4a2a" stroke-width="2.5"/></g><path d="M0 32q10-4 20 0t20 0v8H0z" fill="#c9ad6e"/>`],
+  ['wreck', 'Wreck timbers', 'Coast', 'block', `<path d="M4 34L10 8l6 2-4 26zM16 36l4-28 6 1-3 27zM26 36l6-24 5 2-6 22z" fill="#5a3818" stroke="#2b1a0c" stroke-width="1.5"/>`],
+  ['brokenmast', 'Broken mast', 'Coast', 'diff', `<path d="M2 24l30-12 4 6-30 12z" fill="#6e4520" stroke="#2b1a0c" stroke-width="2"/><path d="M32 12l4-6 2 4-2 8z" fill="#a87442"/><path d="M10 22c2 6 8 8 14 6" stroke="#e8dfc8" stroke-width="3" fill="none"/>`],
+  ['seacave', 'Sea cave mouth', 'Coast', '', `<path d="M2 38V20Q2 4 20 4t18 16v18z" fill="#4a4038" stroke="#2b2420" stroke-width="2"/><path d="M10 38V24q0-10 10-10t10 10v14z" fill="#0b0907"/>`],
+  // Storm (10)
+  ['rain', 'Heavy rain', 'Storm', '', `<g stroke="rgba(170,200,230,.85)" stroke-width="1.5" stroke-linecap="round"><path d="M6 2l-3 8M16 4l-3 8M26 2l-3 8M36 4l-3 8M10 16l-3 8M20 18l-3 8M30 16l-3 8M6 30l-3 8M16 32l-3 8M26 30l-3 8M36 32l-3 8"/></g>`],
+  ['puddle', 'Puddle', 'Storm', '', `<path d="M6 22c0-6 6-10 14-10s14 4 14 10-6 8-14 8-14-2-14-8z" fill="#4a6f8a" opacity=".85"/><ellipse cx="15" cy="18" rx="5" ry="1.5" fill="rgba(255,255,255,.35)"/>`],
+  ['wave', 'Crashing wave', 'Storm', 'diff', `<path d="M0 30q6-20 20-18 10 2 8 10-6 0-8-4 4 14 20 12v10H0z" fill="#2f7fa0"/><path d="M8 24q6-12 16-10" stroke="#e8f6fb" stroke-width="2" fill="none"/><circle cx="28" cy="20" r="2" fill="#e8f6fb"/>`],
+  ['debris', 'Storm debris', 'Storm', 'diff', `<g stroke="#2b1a0c" stroke-width="1.2"><rect x="4" y="10" width="16" height="5" fill="#8a5a2b" transform="rotate(-20 12 12)"/><rect x="18" y="20" width="18" height="5" fill="#6e4520" transform="rotate(30 27 22)"/><rect x="6" y="26" width="12" height="4" fill="#a87442" transform="rotate(10 12 28)"/></g><circle cx="30" cy="10" r="3" fill="#6b6560"/>`],
+  ['capsized', 'Capsized boat', 'Storm', 'block', `<path d="M4 20c0-8 8-14 16-14s16 6 16 14z" fill="#5a3818" stroke="#2b1a0c" stroke-width="2"/><path d="M4 20h32" stroke="#2b1a0c" stroke-width="2"/><path d="M8 12q12-8 24 0" stroke="#8a5a2b" fill="none"/><path d="M0 26q10-4 20 0t20 0" stroke="#6fb3d9" fill="none" stroke-width="2"/>`],
+  ['tornsail', 'Torn sail', 'Storm', 'diff', `<path d="M4 4h30l-4 10 6 8-10 4 4 10H6l4-12-6-6z" fill="#e8dfc8" stroke="#8a7a5a" stroke-width="1.5"/><path d="M14 14l6 6M22 8l-4 8" stroke="#8a7a5a"/>`],
+  ['brokencrate', 'Smashed crate', 'Storm', 'diff', `<path d="M6 14l10-8 18 4-2 22-20 2z" fill="#a87442" stroke="#2b1a0c" stroke-width="2"/><path d="M8 26l6-8 6 4 4-10M30 10l-4 14" stroke="#5a3818" stroke-width="2"/>`],
+  ['sandbags', 'Sandbags', 'Storm', 'diff', `<g fill="#b8a070" stroke="#6e5a30" stroke-width="1.5"><rect x="2" y="20" width="12" height="8" rx="4"/><rect x="14" y="20" width="12" height="8" rx="4"/><rect x="26" y="20" width="12" height="8" rx="4"/><rect x="8" y="12" width="12" height="8" rx="4"/><rect x="20" y="12" width="12" height="8" rx="4"/></g>`],
+  ['lightningrod', 'Lightning rod', 'Storm', 'block', `<rect x="17" y="30" width="6" height="6" fill="#3b3631"/><path d="M20 30V6" stroke="#9aa3ad" stroke-width="2.5"/><path d="M20 4l-3 4h6z" fill="#9aa3ad"/><path d="M26 6l-4 7h4l-4 7" stroke="#ffe14a" stroke-width="1.5" fill="none"/>`],
+  ['branch', 'Fallen branch', 'Storm', 'diff', `<path d="M2 30L36 8" stroke="#5a4632" stroke-width="5" stroke-linecap="round"/><path d="M14 22l-4-10M24 16l8 6M30 12l2-8" stroke="#5a4632" stroke-width="3" stroke-linecap="round"/><g fill="#4f8a3a"><circle cx="9" cy="11" r="3"/><circle cx="33" cy="22" r="3"/><circle cx="32" cy="4" r="3"/></g>`],
+  // Smugglers & underworld (14)
+  ['secretdoor', 'Secret door', 'Smugglers', '', `<rect width="40" height="40" fill="#37322d"/><path d="M0 10h40M0 20h40M0 30h40M10 0v10M30 10v10M20 20v10M10 30v10" stroke="#1d1a17" stroke-width="1.5"/><rect x="8" y="6" width="24" height="28" fill="none" stroke="#e0ab48" stroke-width="1.5" stroke-dasharray="3 3"/>`],
+  ['stash', 'Loose floorboard stash', 'Smugglers', '', `<rect x="2" y="12" width="36" height="16" fill="#8a6238"/><path d="M2 20h36" stroke="#5e3f1f"/><rect x="12" y="14" width="16" height="12" fill="#1a1410" transform="rotate(-6 20 20)"/><circle cx="18" cy="20" r="2" fill="#e0ab48"/>`],
+  ['smugcrates', 'Marked crates', 'Smugglers', 'block', `<rect x="5" y="5" width="30" height="30" fill="#6e5a3a" ${B}/><path d="M5 5l30 30M35 5L5 35" stroke="#4a3a20" stroke-width="2.5"/><circle cx="20" cy="20" r="6" fill="#6e5a3a" stroke="#9b2c2c" stroke-width="2"/><path d="M16 20h8" stroke="#9b2c2c" stroke-width="2"/>`],
+  ['contraband', 'Contraband barrel', 'Smugglers', 'block', `<circle cx="20" cy="20" r="14" fill="#4a3520" ${B}/><circle cx="20" cy="20" r="10" fill="none" stroke="#2b2724" stroke-width="2.5"/><circle cx="20" cy="19" r="4" fill="#e8e0cf"/><rect x="18" y="22" width="4" height="3" fill="#e8e0cf"/>`],
+  ['strongbox', 'Strongbox', 'Smugglers', 'block', `<rect x="7" y="11" width="26" height="18" rx="2" fill="#5a6370" stroke="#22262b" stroke-width="2"/><path d="M7 17h26" stroke="#22262b" stroke-width="2"/><circle cx="20" cy="22" r="3" fill="#c99a3a"/><path d="M20 22v3" stroke="#22262b" stroke-width="1.5"/>`],
+  ['noticeboard', 'Notice board', 'Smugglers', 'block', `<path d="M10 28v8M30 28v8" stroke="#5a3818" stroke-width="3"/><rect x="4" y="8" width="32" height="20" fill="#8a5a2b" ${B}/><rect x="7" y="10" width="9" height="11" fill="#efe3c6" transform="rotate(-5 11 15)"/><rect x="18" y="11" width="8" height="8" fill="#f3ead8"/><rect x="27" y="10" width="7" height="12" fill="#e8dcb8" transform="rotate(4 30 16)"/>`],
+  ['wanted', 'Wanted poster', 'Smugglers', '', `<rect x="8" y="4" width="24" height="32" fill="#e8dcb8" stroke="#7a5a2e" stroke-width="1.5"/><rect x="12" y="10" width="16" height="13" fill="#b8a888"/><circle cx="20" cy="15" r="3.5" fill="#6b5a40"/><path d="M14 23c0-4 3-6 6-6s6 2 6 6" fill="#6b5a40"/><path d="M12 27h16M12 31h10" stroke="#7a5a2e"/>`],
+  ['cardtable', 'Card table', 'Smugglers', 'block', `<circle cx="20" cy="20" r="15" fill="#2f5a3a" stroke="#2b1a0c" stroke-width="2.5"/><g stroke="#2b1a0c" stroke-width=".8"><rect x="12" y="14" width="6" height="9" fill="#f3ead8" transform="rotate(-15 15 18)"/><rect x="21" y="16" width="6" height="9" fill="#f3ead8" transform="rotate(12 24 20)"/></g><g fill="#e0ab48"><circle cx="14" cy="27" r="2"/><circle cx="27" cy="28" r="2"/></g>`],
+  ['dicegame', 'Dice game', 'Smugglers', 'block', `<rect x="7" y="10" width="26" height="20" rx="3" fill="#5a3818"/><g stroke="#2b1a0c"><rect x="12" y="15" width="7" height="7" fill="#f3ead8" transform="rotate(10 15 18)"/><rect x="21" y="18" width="7" height="7" fill="#f3ead8" transform="rotate(-12 24 21)"/></g><g fill="#2b1a0c"><circle cx="15.5" cy="18.5" r="1"/><circle cx="23" cy="20" r="1"/><circle cx="26" cy="23" r="1"/></g>`],
+  ['grapple', 'Grappling hook', 'Smugglers', '', `<path d="M20 4c-6-2-10 4-16 2" stroke="#c9ad7a" stroke-width="2" fill="none"/><path d="M20 4v22" stroke="#9aa3ad" stroke-width="3"/><path d="M20 26c-8 0-10-6-10-10M20 26c8 0 10-6 10-10M20 26v8" stroke="#9aa3ad" stroke-width="3" fill="none" stroke-linecap="round"/>`],
+  ['darklantern', 'Shuttered lantern', 'Smugglers', '', `<circle cx="20" cy="20" r="11" fill="rgba(255,200,90,.15)"/><rect x="14" y="13" width="12" height="15" rx="2" fill="#3b3631" stroke="#111" stroke-width="2"/><rect x="17" y="17" width="6" height="7" fill="#c98a24"/>`],
+  ['ledger', 'Ledger desk', 'Smugglers', 'block', `<rect x="3" y="9" width="34" height="22" fill="#5a3818" ${B}/><rect x="8" y="12" width="16" height="12" fill="#efe3c6"/><path d="M16 12v12M10 15h4M10 18h4M18 15h4M18 18h4" stroke="#7a5a2e"/><circle cx="30" cy="15" r="2.5" fill="#1a1410"/><path d="M28 24l6-6" stroke="#f3ead8"/>`],
+  ['trash', 'Alley trash', 'Smugglers', 'block', `<circle cx="20" cy="20" r="12" fill="#4a4540" stroke="#22201d" stroke-width="2"/><circle cx="17" cy="18" r="3" fill="#6b8a3a"/><rect x="21" y="16" width="6" height="4" fill="#c9ad7a" transform="rotate(25 24 18)"/><circle cx="22" cy="25" r="2" fill="#8a5a2b"/>`],
+  ['messagedrop', 'Loose brick drop', 'Smugglers', 'block', `<rect width="40" height="40" fill="#5a4a3e"/><path d="M0 10h40M0 20h40M0 30h40M14 0v10M30 10v10M10 20v10M26 30v10" stroke="#2b2420" stroke-width="1.5"/><rect x="14" y="20" width="12" height="10" fill="#7a6656" stroke="#e0ab48" stroke-width="1.5"/>`]
+);
+const OBJ = {};
+OBJ_DEF.forEach(([k, n, cat, m, svg, over]) => OBJ[k] = {n, cat, m, svg, over: over === 'over'});
+const LIGHTS = {torch: 4, brazier: 4, campfire: 4, fireplace: 4, fire: 2, light: 6, lamp: 6, lighthouse: 12, shiplantern: 6, stringlights: 3, darklantern: 3, forge: 3, orb: 2, portal: 2, circle: 2, rune: 1, crystal: 2, lightning: 3};
+const WX_NAMES = {none: 'Clear', rain: 'Rain', storm: 'Thunderstorm', snow: 'Snow', fog: 'Fog and mist', wind: 'Strong wind'};
+function drawWeather() {
+  const w = M.weather || 'none', show = w !== 'none' && (pv() || M.weatherDm), el = $('#wx');
+  el.className = 'wx' + (show ? ' on wx-' + w : '');
+  const b = $('#wxBadge');
+  b.style.display = w !== 'none' && !pv() ? 'block' : 'none';
+  b.textContent = `${WX_NAMES[w] || ''}${M.weatherDm ? '' : ' (players only)'}`;
+}
+const CATS = ['Recent', 'Favorites', 'All', 'Ground', 'Tavern', 'Dungeon', 'Forest', 'Town', 'Treasure', 'Magic', 'Port', 'Ship', 'Market', 'Coast', 'Storm', 'Smugglers', 'Custom'];
+
+/* ================= creature types & effects ================= */
+const TYPES = {
+  none: {n: 'Initials only', g: ''},
+  fighter: {n: 'Fighter', g: '<path d="M21 3v4L11 17l-4-4L17 3z"/><path d="M5 12.5l6.5 6.5-1.6 1.6-1.9-1.9-2.8 2.8-2.7-2.7 2.8-2.8-1.9-1.9z"/>'},
+  wizard: {n: 'Wizard', g: '<path d="M12 1.5l5.5 14h-11z"/><rect x="3" y="16.5" width="18" height="3.5" rx="1.5"/><circle cx="12.5" cy="9" r="1.5" fill="#1c1510"/>'},
+  rogue: {n: 'Rogue', g: '<path d="M12 1.5l2.6 12h-5.2z"/><rect x="6.5" y="13.5" width="11" height="2.2" rx="1"/><rect x="11" y="15.7" width="2" height="4.3"/><circle cx="12" cy="21.3" r="1.6"/>'},
+  cleric: {n: 'Cleric', g: '<path d="M10 2h4v5.5h5.5v4H14V22h-4V11.5H4.5v-4H10z"/>'},
+  paladin: {n: 'Paladin', g: '<path fill-rule="evenodd" d="M12 1.5l8.5 3.2v6.5c0 5.6-3.7 9.6-8.5 11.3-4.8-1.7-8.5-5.7-8.5-11.3V4.7zM11 6v4H7.5v2.5H11V18h2v-5.5h3.5V10H13V6z"/>'},
+  ranger: {n: 'Ranger', g: '<path d="M5 3c9 1.5 14.5 7 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M5 3L21 19" stroke="currentColor" stroke-width="1"/><path d="M3 21L16 8" stroke="currentColor" stroke-width="2"/><path d="M17.5 6.5L13 8l3 3z"/>'},
+  barbarian: {n: 'Barbarian', g: '<rect x="11" y="2" width="2" height="20" rx="1"/><path d="M13 4c5 .2 8 3 8 6.8S18 17 13 17z"/><path d="M11 4C6 4.2 3 7 3 10.8S6 17 11 17z"/>'},
+  bard: {n: 'Bard', g: '<path d="M8.5 4l12-2.2v14a3.2 3.2 0 1 1-2.2-3V6.4l-7.6 1.4V18.5a3.2 3.2 0 1 1-2.2-3z"/>'},
+  druid: {n: 'Druid', g: '<path d="M20.5 2.5C9.5 2.5 4 8 4 15c0 2.2.6 4 1.6 5.6C7.2 14 11 10.2 16.5 8 12 11 8.5 15 7 21.2c1.2.6 2.6.9 4 .9 7.5 0 10.5-7.5 9.5-19.6z"/>'},
+  monk: {n: 'Monk', g: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/>'},
+  sorcerer: {n: 'Sorcerer', g: '<path d="M12 1.5c2 4.2 7.5 6.3 7.5 12.8a7.5 7.5 0 0 1-15 0c0-3.4 1.6-5.6 3.2-7 .5 2.7 2.1 3.8 3.2 3.8-1.1-4.2 0-7 1.1-9.6z"/>'},
+  warlock: {n: 'Warlock', g: '<path fill-rule="evenodd" d="M12 5c5.2 0 9.2 4 10.4 7-1.2 3-5.2 7-10.4 7S2.8 15 1.6 12C2.8 9 6.8 5 12 5zm0 3.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z"/><circle cx="12" cy="12" r="1.6"/>'},
+  humanoid: {n: 'Humanoid', g: '<circle cx="12" cy="7" r="4.2"/><path d="M3.5 21.5c0-4.8 3.8-8.5 8.5-8.5s8.5 3.7 8.5 8.5z"/>'},
+  beast: {n: 'Beast', g: '<ellipse cx="12" cy="16.2" rx="5.2" ry="4.4"/><circle cx="5.2" cy="10" r="2.3"/><circle cx="9.3" cy="5.6" r="2.3"/><circle cx="14.7" cy="5.6" r="2.3"/><circle cx="18.8" cy="10" r="2.3"/>'},
+  undead: {n: 'Undead', g: '<path fill-rule="evenodd" d="M12 2C7 2 3.5 5.6 3.5 10.2c0 3 1.5 5 3.5 6V21h10v-4.8c2-1 3.5-3.2 3.5-6C20.5 5.6 17 2 12 2zM8.5 9a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zm7 0a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6z"/>'},
+  dragon: {n: 'Dragon', g: '<path d="M1.5 17.5c4.5-.8 7.5-4 8.5-9.5 2 3.2 5.2 4.2 8.2 3.2L21 5l1.5 6.5-3.2 3c-1.2 4.5-5.3 7.5-10.8 7.5 2-1.1 3.2-3 3.2-4.3-3.2 1.2-7 1.2-10.2-.2z"/>'},
+  giant: {n: 'Giant / Ogre', g: '<path d="M5 20.5l2.4 1.5 7.4-11.6-3.3-2z"/><path d="M11.8 8.5c1-4 4.2-7 7.2-7 2 0 3.2 1.2 3.2 3.2 0 3-3.2 6.2-7.4 7.2z"/>'},
+  monster: {n: 'Monster', g: '<path d="M5 2.5l3.5 9-1 10-2.5-9.5z"/><path d="M10.5 1.5l3.5 10-1 10.5-2.5-10.5z"/><path d="M16 2.5l3.5 9-1 10-2.5-9.5z"/>'},
+  boss: {n: 'Boss', g: '<path d="M2.5 6.5l5 4.3L12 3.5l4.5 7.3 5-4.3-2.2 11.5H4.7z"/><rect x="4.7" y="19" width="14.6" height="2.8" rx="1"/>'}
+};
+const HEROES = ['fighter', 'wizard', 'rogue', 'cleric', 'paladin', 'ranger', 'barbarian', 'bard', 'druid', 'monk', 'sorcerer', 'warlock'];
+const MONSTERS = ['humanoid', 'beast', 'undead', 'dragon', 'giant', 'monster', 'boss'];
+function guessType(name) {
+  const n = (name || '').toLowerCase();
+  for (const k of [...HEROES, 'dragon', 'undead']) if (n.includes(k)) return k;
+  if (/boss|chief|king|queen|lord/.test(n)) return 'boss';
+  if (/ogre|giant|troll/.test(n)) return 'giant';
+  if (/skeleton|zombie|ghoul|ghost|lich|vampire/.test(n)) return 'undead';
+  if (/wolf|bear|spider|rat|boar|beast/.test(n)) return 'beast';
+  if (/goblin|orc|bandit|guard|cultist|kobold|human|elf|dwarf|barkeep/.test(n)) return 'humanoid';
+  return 'monster';
+}
+const iconSvg = type => TYPES[type] && TYPES[type].g ? `<svg viewBox="0 0 24 24" fill="#f3ead8" style="color:#f3ead8">${TYPES[type].g}</svg>` : '';
+const typeOpts = sel => `<optgroup label="Heroes">${HEROES.map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${TYPES[k].n}</option>`).join('')}</optgroup>
+  <optgroup label="Monsters">${MONSTERS.map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${TYPES[k].n}</option>`).join('')}</optgroup>
+  <option value="none" ${sel === 'none' ? 'selected' : ''}>Initials only</option>`;
+const EFFECTS = {
+  'Conditions': [['Blinded', '#6b6560'], ['Charmed', '#e86a9a'], ['Deafened', '#7d858c'], ['Exhaustion', '#8a6a3a'], ['Frightened', '#b38cff'], ['Grappled', '#c9a227'], ['Incapacitated', '#a33a3a'], ['Invisible', '#5ab0ff'], ['Paralyzed', '#d9483b'], ['Petrified', '#8a837b'], ['Poisoned', '#6fbf3a'], ['Prone', '#c97a3a'], ['Restrained', '#c9a227'], ['Stunned', '#e0b030'], ['Unconscious', '#4a4540']],
+  'Spells & features': [['Concentrating', '#5ab0ff'], ['Blessed', '#f5c542'], ['Baned', '#7a2030'], ['Hasted', '#4fd1c5'], ['Slowed', '#6b7178'], ['Raging', '#d9483b'], ['Hexed', '#7a4bd1'], ["Hunter's Mark", '#3f7a35'], ['Shield of Faith', '#e0ab48'], ['Mage Armor', '#5a7ad1'], ['Blur', '#8fd0f0'], ['Burning', '#f08a24'], ['Dodging', '#9aa3ad'], ['Hidden', '#4a4540'], ['Inspired', '#e86a9a']]
+};
+const effColor = n => { for (const g of Object.values(EFFECTS)) { const f = g.find(e => e[0] === n); if (f) return f[1]; } const c = (M.customEffects || []).find(e => e.n === n); return c ? c.c : '#7a4bd1'; };
+const SIDE = {ally: '#4caf6a', foe: '#d9483b', neu: '#c9a227'};
+
+/* ================= state ================= */
+function sample() {
+  const cols = 22, rows = 14, g = [], o = [];
+  for (let r = 0; r < rows; r++) { g.push(Array(cols).fill('grass')); o.push(Array(cols).fill('')); }
+  const box = (r1, c1, r2, c2, t) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) g[r][c] = t; };
+  const put = (r, c, k, rot) => { o[r][c] = k + (rot ? '|' + rot : ''); };
+  box(1, 1, 12, 12, 'wallw'); box(2, 2, 11, 11, 'wood');
+  box(4, 12, 10, 19, 'wall'); box(5, 13, 9, 18, 'stone');
+  box(8, 8, 10, 10, 'carpet'); box(0, 19, 13, 21, 'grass'); box(11, 13, 13, 18, 'dirt');
+  for (let c = 3; c <= 7; c++) put(3, c, 'bar');
+  put(2, 3, 'keg'); put(2, 5, 'keg'); put(2, 7, 'bookshelf'); put(2, 10, 'fireplace');
+  put(6, 4, 'table_round'); put(6, 3, 'chair', 270); put(6, 5, 'chair', 90); put(7, 4, 'chair', 180);
+  put(5, 8, 'table_sq'); put(5, 7, 'stool'); put(5, 9, 'stool');
+  for (let c = 3; c <= 6; c++) { put(9, c, 'table_long'); put(8, c, 'bench'); put(10, c, 'bench'); }
+  put(10, 10, 'chest'); g[6][12] = 'wood'; g[7][12] = 'wood'; put(6, 12, 'door', 90); put(7, 12, 'door', 90);
+  g[11][6] = 'wood'; put(11, 6, 'door');
+  box(5, 17, 6, 18, 'stairs'); put(5, 13, 'barrel'); put(9, 13, 'barrel'); put(9, 17, 'crate'); put(9, 18, 'crate'); put(5, 15, 'web'); put(7, 13, 'torch');
+  put(1, 20, 'tree'); put(3, 21, 'pine'); put(12, 20, 'bush'); put(12, 14, 'hay'); put(0, 14, 'rock'); put(13, 21, 'tree');
+  const T = (name, side, hp, ac, init, r, c, spd = 30, size = 1, type) => ({id: uid(), name, side, hp, max: hp, ac, init, spd, r, c, size, conds: [], type: type || guessType(name), img: ''});
+  return {
+    v: 2, cols, rows, cell: 38, grid: g, obj: o, round: 1, lock: true, range: true, used: {}, dash: {},
+    customBlocks: [], customEffects: [], portraits: [],
+    tokens: [
+      T('Fighter', 'ally', 44, 18, 17, 7, 6), T('Wizard', 'ally', 22, 12, 14, 8, 7), T('Rogue', 'ally', 31, 15, 19, 4, 9),
+      T('Goblin', 'foe', 7, 15, 15, 4, 2), T('Goblin', 'foe', 7, 15, 12, 7, 10),
+      T('Goblin Boss', 'foe', 21, 17, 13, 6, 14), T('Ogre', 'foe', 59, 11, 8, 7, 16, 40, 2),
+      T('Barkeep', 'neu', 9, 10, 5, 2, 4)
+    ]
+  };
+}
+const LKEY = 'dnd-battlemap-library-v1';
+let L;
+try { L = JSON.parse(localStorage.getItem(LKEY)); } catch (e) { L = null; }
+L = Object.assign({presets: [], maps: [], fav: [], recent: [], help: true}, L || {});
+function examplePort() {
+  const cols = 26, rows = 16;
+  const g = Array.from({length: rows}, () => Array(cols).fill('cobble'));
+  const o = Array.from({length: rows}, () => Array(cols).fill(''));
+  const box = (r1, c1, r2, c2, k) => { for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) g[r][c] = k; };
+  const put = (r, c, k, rot) => { o[r][c] = k + (rot ? '|' + rot : ''); };
+  box(0, 13, 11, 14, 'quay'); box(0, 15, 11, 25, 'sea'); box(0, 0, 11, 1, 'puddles');
+  box(3, 15, 4, 22, 'docks'); box(9, 15, 10, 20, 'docks');
+  box(0, 16, 1, 24, 'deck'); g[2][17] = 'deck'; g[2][18] = 'deck'; g[2][19] = 'deck'; g[2][20] = 'deck'; g[2][21] = 'deck'; g[2][22] = 'deck';
+  box(12, 0, 15, 25, 'sand'); box(12, 13, 13, 25, 'wetsand'); box(14, 13, 15, 25, 'surf'); box(15, 0, 15, 12, 'seaweed'); g[13][20] = 'tidepool';
+  // ship
+  put(1, 20, 'mast'); put(0, 17, 'cannon', 270); put(0, 23, 'rumbarrel'); put(1, 23, 'wheel'); put(1, 17, 'hatch'); put(2, 21, 'cannonballs'); put(0, 20, 'sail'); put(2, 19, 'ropeladder');
+  // docks and quay
+  put(3, 14, 'bollard'); put(9, 14, 'bollard'); put(4, 16, 'rope'); put(10, 19, 'anchor'); put(1, 13, 'cargo'); put(6, 13, 'crane'); put(4, 21, 'lobstertrap');
+  put(9, 17, 'fishnet'); put(10, 16, 'fishbasket'); put(11, 13, 'harborbell'); put(6, 19, 'buoy'); put(3, 22, 'lifering'); put(5, 15, 'piling'); put(5, 22, 'piling'); put(8, 15, 'piling'); put(11, 20, 'piling'); put(8, 13, 'cargonet');
+  // market
+  put(1, 3, 'mtent'); put(1, 7, 'mtent'); put(1, 10, 'flagpole'); put(3, 3, 'awning'); put(3, 4, 'awning'); put(3, 7, 'awning'); put(3, 8, 'awning');
+  put(4, 3, 'fishstall'); put(4, 5, 'fruitstall'); put(4, 8, 'breadstall'); put(4, 10, 'scales');
+  put(6, 5, 'stringlights'); put(6, 6, 'stringlights'); put(6, 7, 'stringlights');
+  put(8, 3, 'spices'); put(8, 5, 'cloth'); put(8, 7, 'pottery'); put(8, 8, 'amphora'); put(8, 10, 'parrot'); put(7, 11, 'applecrate'); put(10, 6, 'foodcart'); put(10, 9, 'flowercart'); put(9, 11, 'rugs');
+  // alley
+  put(6, 0, 'trash'); put(8, 1, 'darklantern'); put(10, 0, 'noticeboard'); put(11, 1, 'wanted'); put(7, 0, 'smugcrates');
+  // beach
+  put(12, 1, 'dunegrass'); put(13, 2, 'palm'); put(14, 8, 'palm'); put(13, 6, 'shells'); put(14, 11, 'crab'); put(15, 4, 'starfish'); put(13, 15, 'driftwood');
+  put(14, 22, 'wreck'); put(12, 18, 'gulls'); put(14, 17, 'kelp'); put(13, 10, 'washedcrate'); put(15, 24, 'seastack'); put(3, 11, 'puddle'); put(9, 4, 'puddle');
+  const T = (name, side, hp, ac, init, r, c, extra) => Object.assign({id: 'p' + Math.random().toString(36).slice(2, 8), name, side, hp, max: hp, ac, init, spd: 30, r, c, size: 1, conds: [], type: 'humanoid', img: ''}, extra || {});
+  const tokens = [
+    T('Fishmonger', 'neu', 4, 10, 6, 5, 3, {desc: 'Loud, cheerful, knows every boat in the harbor.', descPub: true}),
+    T('Dockhand', 'neu', 9, 11, 9, 4, 18), T('Ship Captain', 'neu', 33, 14, 12, 1, 22, {desc: 'Weathered captain waiting out the storm season.', descPub: true}),
+    T('Town Guard', 'neu', 11, 16, 10, 9, 12), T('Pickpocket', 'foe', 9, 13, 16, 7, 6, {hidden: true, desc: 'Working the crowd near the spice sacks.'})
+  ];
+  return {name: 'Harbor Market (example)', cols, rows, grid: g, obj: o, fog: Array.from({length: rows}, () => Array(cols).fill(0)), tokens, orderIds: null, saved: Date.now()};
+}
+function exampleCave() {
+  const cols = 24, rows = 16;
+  const g = Array.from({length: rows}, () => Array(cols).fill('cave'));
+  const o = Array.from({length: rows}, () => Array(cols).fill(''));
+  const f = Array.from({length: rows}, () => Array(cols).fill(0));
+  const carve = (r0, c0, rad, k) => { for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (Math.hypot(r - r0, c - c0) <= rad + .3) g[r][c] = k; };
+  // entrance tunnel, main cavern, back chamber
+  for (let c = 0; c <= 6; c++) { g[7][c] = 'dirt'; g[8][c] = 'dirt'; }
+  carve(8, 9, 4, 'dirt'); carve(7, 12, 3.5, 'dirt'); carve(9, 11, 3, 'rough');
+  carve(4, 19, 3.2, 'stone'); carve(11, 19, 3.4, 'dirt');
+  for (let r = 4; r <= 11; r++) { g[r][16] = 'dirt'; g[r][17] = 'dirt'; }
+  // underground river with a bridge
+  for (let r = 0; r < rows; r++) { const c = 14 + Math.round(Math.sin(r / 2.5)); g[r][c] = 'water'; g[r][c + 1] = 'deep'; }
+  for (let r = 7; r <= 8; r++) for (let c = 13; c <= 16; c++) if (g[r][c] === 'water' || g[r][c] === 'deep') o[r][c] = 'bridge|90';
+  // goblin camp
+  o[9][9] = 'campfire'; o[7][8] = 'tent'; o[11][10] = 'bedroll'; o[10][12] = 'bedroll'; o[6][11] = 'crate'; o[6][12] = 'barrel';
+  o[11][8] = 'bones'; o[5][9] = 'mushrooms'; o[10][6] = 'stalagmite'; o[6][6] = 'torch'; o[9][6] = 'torch';
+  // boss chamber (fogged) and storage
+  o[3][20] = 'throne'; o[4][21] = 'chest'; o[2][18] = 'gold'; o[5][17] = 'brazier'; o[3][17] = 'web';
+  o[12][20] = 'crate'; o[12][21] = 'crate'; o[10][21] = 'skulls'; o[13][18] = 'cage'; o[11][17] = 'stalagmite';
+  for (let r = 0; r < rows; r++) for (let c = 17; c < cols; c++) if (r <= 7) f[r][c] = 1;
+  const T = (name, side, hp, ac, init, r, c, extra) => Object.assign({id: 'x' + Math.random().toString(36).slice(2, 8), name, side, hp, max: hp, ac, init, spd: 30, r, c, size: 1, conds: [], type: guessType(name), img: ''}, extra || {});
+  const tokens = [
+    T('Fighter', 'ally', 44, 18, 16, 7, 1), T('Rogue', 'ally', 31, 15, 18, 8, 2), T('Cleric', 'ally', 38, 16, 9, 7, 3, {type: 'cleric'}), T('Wizard', 'ally', 22, 12, 13, 8, 0),
+    T('Goblin 1', 'foe', 7, 15, 14, 8, 10), T('Goblin 2', 'foe', 7, 15, 11, 6, 13), T('Goblin 3', 'foe', 7, 15, 10, 10, 9),
+    T('Wolf 1', 'foe', 11, 13, 15, 9, 12, {spd: 40, type: 'beast'}), T('Wolf 2', 'foe', 11, 13, 12, 7, 11, {spd: 40, type: 'beast'}),
+    T('Goblin Boss', 'foe', 21, 17, 13, 3, 19, {hidden: true})
+  ];
+  return {name: 'Goblin Cave (example)', cols, rows, grid: g, obj: o, fog: f, tokens, orderIds: null, saved: Date.now()};
+}
+const saveL = () => { try { localStorage.setItem(LKEY, JSON.stringify(L)); } catch (e) { toast('Could not save. Storage is full: delete a saved map or two.'); } };
+let M;
+try { M = JSON.parse(localStorage.getItem(KEY)); } catch (e) { M = null; }
+if (!M || M.v !== 2) M = sample();
+const blankFog = () => Array.from({length: M.rows}, () => Array(M.cols).fill(0));
+if (!M.fog) M.fog = blankFog();
+if (M.light === undefined) M.light = 100;
+if (!M.weather) M.weather = 'none';
+let multi = [], boxSel = null;
+M.tokens.forEach(t => { if (!t.type) t.type = guessType(t.name); t.conds = (t.conds || []).map(c => typeof c === 'string' ? {n: c, r: null} : c); });
+let view = 'dm', ruler = null, prevCell = null;
+let tool = 'move', brush = 'square', outline = false, rot = 0, shape = null, selId = null, drag = null, painting = false, libCat = L.recent.length ? 'Recent' : 'All', libQ = '', hist = [];
+const save = () => { if (document.body.classList.contains('playerwin')) return; try { localStorage.setItem(KEY, JSON.stringify(M)); } catch (e) { toast('Could not save. Too many custom pictures?'); } };
+const snap = () => { hist.push(JSON.stringify(M)); if (hist.length > 60) hist.shift(); M.dirty = true; };
+let tT;
+const toast = m => { const t = $('#toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(tT); tT = setTimeout(() => t.style.opacity = 0, 2600); };
+const tok = id => M.tokens.find(t => t.id === id);
+const custom = k => (M.customBlocks || []).find(b => b.k === k);
+const objInfo = v => { if (!v) return null; const [k, r] = v.split('|'); const d = OBJ[k] || custom(k); return d ? {k, rot: +r || 0, d} : null; };
+const pv = () => view === 'player';
+const fogAt = (r, c) => !!(M.fog[r] && M.fog[r][c]);
+const seen = t => !t.hidden && !fogAt(t.r, t.c);
+const itemName = k => (GROUND[k] || OBJ[k] || custom(k) || {}).n || k;
+
+/* ================= rules: blocking & cost ================= */
+function blocked(r, c) {
+  if (r < 0 || c < 0 || r >= M.rows || c >= M.cols) return true;
+  const g = GROUND[M.grid[r][c]] || GROUND.empty, o = objInfo(M.obj[r][c]);
+  if (o && o.d.m === 'block') return true;
+  if (o && o.d.over) return false;
+  return g.m === 'block';
+}
+function cost(r, c) {
+  const g = GROUND[M.grid[r][c]] || {}, o = objInfo(M.obj[r][c]);
+  if (o && o.d.over) return o.d.m === 'diff' ? 2 : 1;
+  return (g.m === 'diff' || (o && o.d.m === 'diff')) ? 2 : 1;
+}
+
+/* ================= turn order ================= */
+const byInit = (a, b) => b.init - a.init || a.name.localeCompare(b.name);
+function order() {
+  if (!Array.isArray(M.orderIds)) M.orderIds = [...M.tokens].sort(byInit).map(t => t.id);
+  const ids = M.orderIds.filter(id => tok(id));
+  for (const t of M.tokens) if (!ids.includes(t.id)) { const i = ids.findIndex(id => tok(id).init < t.init); ids.splice(i < 0 ? ids.length : i, 0, t.id); }
+  M.orderIds = ids; return ids.map(tok);
+}
+function active() {
+  const live = order().filter(t => t.hp > 0); if (!live.length) return null;
+  let a = live.find(t => t.id === M.activeId);
+  if (!a) { a = live[0]; M.activeId = a.id; }
+  return a;
+}
+const mvLeft = t => t.spd * (M.dash[t.id] ? 2 : 1) - (M.used[t.id] || 0);
+function distMap(r0, c0) {
+  const dist = new Map([[r0 + ',' + c0, 0]]), buckets = [[[r0, c0]]];
+  for (let d = 0; d < buckets.length; d++) for (const [r, c] of buckets[d] || []) {
+    if (dist.get(r + ',' + c) !== d) continue;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const nr = r + dr, nc = c + dc, k = nr + ',' + nc;
+      if (blocked(nr, nc)) continue;
+      const nd = d + cost(nr, nc);
+      if (!dist.has(k) || dist.get(k) > nd) { dist.set(k, nd); (buckets[nd] = buckets[nd] || []).push([nr, nc]); }
+    }
+  }
+  return dist;
+}
+function reach() {
+  const a = active(); if (!a || !M.range) return new Map();
+  const steps = Math.floor(Math.max(0, mvLeft(a)) / 5), out = new Map();
+  distMap(a.r, a.c).forEach((d, k) => { if (d <= steps) out.set(k, d); });
+  return out;
+}
+
+/* ================= shared SVG defs (patterns + item symbols) ================= */
+function drawDefs() {
+  let h = '<defs>';
+  for (const [k, , , p, w, hh] of GROUND_DEF) if (p) h += `<pattern id="g-${k}" width="${w}" height="${hh}" patternUnits="userSpaceOnUse">${p}</pattern>`;
+  h += '<radialGradient id="g-pit"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#1a1410"/><stop offset="1" stop-color="#5a4632"/></radialGradient>';
+  h += '<filter id="glow"><feGaussianBlur stdDeviation="3"/></filter>';
+  for (const [k, , , , svg] of OBJ_DEF) h += `<symbol id="o-${k}" viewBox="0 0 40 40">${svg}</symbol>`;
+  for (const b of M.customBlocks || []) {
+    const img = safeImg(b.img), col = safeCol(b.c);
+    const ini = esc((b.n || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
+    h += `<symbol id="o-${b.k}" viewBox="0 0 40 40"><rect x="3" y="3" width="34" height="34" rx="6" fill="${col}" stroke="rgba(0,0,0,.5)" stroke-width="2"/>${img ? `<image href="${img}" x="5" y="5" width="30" height="30" preserveAspectRatio="xMidYMid meet"/>` : `<text x="20" y="25" text-anchor="middle" font-size="13" font-weight="800" fill="#fff" font-family="Inter,sans-serif">${ini}</text>`}</symbol>`;
+  }
+  $('#defsSvg').innerHTML = h + '</defs>';
+}
+const groundFill = k => k === 'empty' ? '#16110c' : k === 'pit' ? 'url(#g-pit)' : `url(#g-${k})`;
+const swatch = k => GROUND[k]
+  ? `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="${groundFill(k)}"/></svg>`
+  : `<svg viewBox="0 0 40 40"><rect width="40" height="40" fill="url(#g-floor)"/><use href="#o-${k}" width="40" height="40"/></svg>`;
+
+/* ================= toolbar & library ================= */
+function drawTools() {
+  const moveI = '<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="9" fill="#1c1510" stroke="#4caf6a" stroke-width="3"/></svg>';
+  const delI = '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7z" fill="#ff9d8a"/></svg>';
+  const eraI = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="#16110c" stroke="#c2b59b" stroke-dasharray="3 2"/></svg>';
+  const rulI = '<svg viewBox="0 0 24 24"><path d="M2 16L16 2l6 6L8 22z" fill="#e0ab48"/><path d="M6 12l2 2M9 9l2 2M12 6l2 2" stroke="#1a120a" stroke-width="1.5"/></svg>';
+  $('#modeGrp').innerHTML = `<button class="tb ${tool === 'move' ? 'on' : ''}" data-tool="move">${moveI}Move</button>
+    <button class="tb ${tool === 'ruler' ? 'on' : ''}" data-tool="ruler" title="Measure distance (L)">${rulI}Ruler</button>
+    <button class="tb dmonly ${tool === 'remove' ? 'on' : ''}" data-tool="remove" title="Removes items and creatures. Ground goes back to plain floor.">${delI}Delete</button>
+    <button class="tb dmonly ${tool === 'empty' ? 'on' : ''}" data-tool="empty" title="Removes everything, leaving empty space">${eraI}Erase</button>`;
+  const sq = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" fill="currentColor"/></svg>';
+  const bx = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+  const ci = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>';
+  $('#shapes').innerHTML = `<span class="tag">Brush</span>
+    <button class="tb ${brush === 'square' ? 'on' : ''}" data-brush="square">${sq}Square</button>
+    <button class="tb ${brush === 'box' ? 'on' : ''}" data-brush="box">${bx}Box</button>
+    <button class="tb ${brush === 'circle' ? 'on' : ''}" data-brush="circle">${ci}Circle</button>
+    <label class="chk"><input type="checkbox" id="outlineChk" ${outline ? 'checked' : ''}> Outline</label>`;
+  $('#rotTxt').textContent = `Rotate ${rot}°`;
+  $('#infoTxt').textContent = L.hoverOff ? 'Labels off' : 'Labels on';
+  $('#infoBtn').classList.toggle('on', !L.hoverOff);
+  const fogI = '<svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3" fill="#0b0907" stroke="#7d858c"/><path d="M5 10q4-3 7 0t7 0M5 15q4-3 7 0t7 0" stroke="#7d858c" fill="none"/></svg>';
+  const revI = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="#e0ab48" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#e0ab48"/></svg>';
+  $('#fogGrp').innerHTML = `<span class="tag">Fog</span>
+    <button class="tb ${tool === 'fog' ? 'on' : ''}" data-tool="fog" title="Paint fog to hide areas from players">${fogI}Hide</button>
+    <button class="tb ${tool === 'unfog' ? 'on' : ''}" data-tool="unfog" title="Remove fog as players explore">${revI}Reveal</button>
+    <button class="tb" data-fogall="1" title="Cover the whole map">${fogI}Fog all</button>
+    <button class="tb" data-fogclear="1" title="Remove all fog">${revI}Clear</button>`;
+  const painting = !['move', 'remove', 'empty', 'ruler', 'fog', 'unfog'].includes(tool);
+  $('#curTool').innerHTML = painting ? `${swatch(tool)}<span>Painting:<br><b>${esc(itemName(tool))}</b></span>` : `<span style="color:var(--muted)">${{move: 'Drag creatures to move them.', remove: 'Click or drag to delete items.', empty: 'Click or drag to erase squares.', ruler: 'Drag on the map to measure.', fog: 'Paint fog over areas players have not seen.', unfog: 'Paint to reveal fogged areas.'}[tool]}</span>`;
+  $('#map').style.cursor = tool === 'move' ? '' : tool === 'remove' ? 'not-allowed' : 'crosshair';
+  if (tool !== 'ruler' && ruler) { ruler = null; drawMap(); }
+}
+function libItems() {
+  const all = [
+    ...GROUND_DEF.map(([k, n, m, , , , also]) => ({k, n, cat: 'Ground', m, also})),
+    ...OBJ_DEF.map(([k, n, cat, m]) => ({k, n, cat, m})),
+    ...(M.customBlocks || []).map(b => ({k: b.k, n: b.n, cat: 'Custom', m: b.m, custom: true}))
+  ];
+  const q = libQ.trim().toLowerCase();
+  if (q) return all.filter(i => i.n.toLowerCase().includes(q) || i.cat.toLowerCase().includes(q) || (i.also || '').toLowerCase().includes(q));
+  if (libCat === 'Recent') return L.recent.map(k => all.find(i => i.k === k)).filter(Boolean);
+  if (libCat === 'Favorites') return L.fav.map(k => all.find(i => i.k === k)).filter(Boolean);
+  return all.filter(i => libCat === 'All' || i.cat === libCat || i.also === libCat);
+}
+function drawLib() {
+  const count = GROUND_DEF.length + OBJ_DEF.length;
+  $('#libSearch').placeholder = `Search ${count} items: bench, tree, door, lava...`;
+  $('#libCats').innerHTML = CATS.map(c => `<button data-cat="${c}" class="${c === libCat ? 'on' : ''}">${c === 'Favorites' ? '★ ' : ''}${c}${c === 'Favorites' ? ` (${L.fav.length})` : ''}</button>`).join('');
+  const mv = {'': '', diff: ' (difficult)', block: ' (blocks)'};
+  const items = libItems();
+  $('#libGrid').innerHTML = items.map(i => `<button class="item ${tool === i.k ? 'on' : ''}" data-item="${esc(i.k)}" title="${esc(i.n + mv[i.m || ''])}"><span class="star ${L.fav.includes(i.k) ? 'on' : ''}" data-fav="${esc(i.k)}" title="${L.fav.includes(i.k) ? 'Remove from favorites' : 'Add to favorites'}">★</span>${swatch(i.k)}<span>${esc(i.n)}</span>${i.custom ? `<span class="x" data-delblock="${esc(i.k)}" title="Delete this custom block">&times;</span>` : ''}</button>`).join('')
+    + (libCat === 'Custom' || libCat === 'All' ? `<button class="item new" data-newblock="1">+ New custom block</button>` : '')
+    + (!items.length ? `<span class="hint">${libCat === 'Favorites' ? 'No favorites yet. Click the star on any item.' : libCat === 'Recent' ? 'Items you use will show up here.' : 'Nothing found.'}</span>` : '');
+}
+$('#modeGrp').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) { tool = b.dataset.tool; drawTools(); drawLib(); } });
+$('#fogGrp').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.tool) { tool = b.dataset.tool; drawTools(); drawLib(); return; }
+  snap();
+  if (b.dataset.fogall) { M.fog = M.fog.map(row => row.map(() => 1)); toast('Whole map fogged. Use Reveal as the party explores.'); }
+  if (b.dataset.fogclear) { M.fog = blankFog(); toast('Fog cleared.'); }
+  drawAll();
+});
+$('#shapes').addEventListener('click', e => {
+  const b = e.target.closest('[data-brush]'); if (!b) return;
+  brush = b.dataset.brush; if (tool === 'move') tool = 'floor'; drawTools(); drawLib();
+  if (brush !== 'square') toast(brush === 'box' ? 'Drag on the map to draw a box.' : 'Click the center, then drag outward.');
+});
+$('#shapes').addEventListener('change', e => { if (e.target.id === 'outlineChk') outline = e.target.checked; });
+$('#rotBtn').onclick = () => { rot = (rot + 90) % 360; drawTools(); };
+function toggleInfo() { L.hoverOff = !L.hoverOff; saveL(); drawTools(); $('#hoverInfo').classList.remove('show'); toast(L.hoverOff ? 'Square labels off.' : 'Square labels on. Point at any square to see what it is.'); }
+$('#infoBtn').onclick = toggleInfo;
+$('#libCats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) { libCat = b.dataset.cat; drawLib(); } });
+$('#libSearch').addEventListener('input', e => { libQ = e.target.value; drawLib(); });
+$('#libToggle').onclick = () => { const c = $('#lib').classList.toggle('closed'); $('#libToggle').textContent = c ? 'Show' : 'Hide'; };
+$('#libGrid').addEventListener('click', async e => {
+  const del = e.target.closest('[data-delblock]');
+  if (del) {
+    e.stopPropagation(); const k = del.dataset.delblock; snap();
+    M.customBlocks = M.customBlocks.filter(b => b.k !== k);
+    M.obj = M.obj.map(row => row.map(v => v && v.split('|')[0] === k ? '' : v));
+    if (tool === k) tool = 'move';
+    drawDefs(); drawAll(); toast('Custom block deleted. Undo brings it back.'); return;
+  }
+  const fav = e.target.closest('[data-fav]');
+  if (fav) { e.stopPropagation(); const k = fav.dataset.fav; L.fav = L.fav.includes(k) ? L.fav.filter(x => x !== k) : [...L.fav, k]; saveL(); drawLib(); return; }
+  if (e.target.closest('[data-newblock]')) { openBlock(); return; }
+  const b = e.target.closest('[data-item]'); if (!b) return;
+  tool = b.dataset.item; L.recent = [tool, ...L.recent.filter(x => x !== tool)].slice(0, 16); saveL(); drawTools(); drawLib();
+});
+
+/* ================= custom block dialog ================= */
+let pendingBlockImg = '';
+function readImage(file, size, cover) {
+  return new Promise((res, rej) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const w = img.naturalWidth || size, h = img.naturalHeight || size;
+      const k = cover ? Math.max(size / w, size / h) : Math.min(size / w, size / h);
+      c.getContext('2d').drawImage(img, (size - w * k) / 2, (size - h * k) / 2, w * k, h * k);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/png'));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
+  });
+}
+function blockPreview() {
+  const img = safeImg(pendingBlockImg), col = safeCol($('#bColor').value);
+  $('#bPrev').innerHTML = `<rect width="40" height="40" fill="url(#g-floor)"/><rect x="3" y="3" width="34" height="34" rx="6" fill="${col}" stroke="rgba(0,0,0,.5)" stroke-width="2"/>${img ? `<image href="${img}" x="5" y="5" width="30" height="30"/>` : ''}`;
+}
+function openBlock() { pendingBlockImg = ''; $('#bName').value = ''; $('#bPic').value = ''; $('#bMove').value = ''; blockPreview(); $('#blockDlg').showModal(); }
+$('#newBlockBtn').onclick = openBlock;
+$('#bColor').addEventListener('input', blockPreview);
+$('#bPic').addEventListener('change', async e => { const f = e.target.files[0]; if (!f) return; try { pendingBlockImg = await readImage(f, 96, false); blockPreview(); } catch (x) { toast('Could not read that image.'); } });
+$('#bCancel').onclick = () => $('#blockDlg').close();
+$('#bSave').onclick = () => {
+  const n = $('#bName').value.trim() || 'Custom block';
+  snap(); M.customBlocks = M.customBlocks || [];
+  const k = 'c' + uid();
+  M.customBlocks.push({k, n, c: safeCol($('#bColor').value), img: safeImg(pendingBlockImg), m: $('#bMove').value, cat: 'Custom'});
+  $('#blockDlg').close(); drawDefs(); tool = k; libCat = 'Custom'; drawTools(); drawLib(); save();
+  toast(`${n} saved. It is selected, so click the map to place it.`);
+};
+
+/* ================= map ================= */
+function shapeCells(sh) {
+  const out = [];
+  if (sh.kind === 'box') {
+    const r1 = Math.min(sh.a.r, sh.b.r), r2 = Math.max(sh.a.r, sh.b.r), c1 = Math.min(sh.a.c, sh.b.c), c2 = Math.max(sh.a.c, sh.b.c);
+    for (let r = r1; r <= r2; r++) for (let c = c1; c <= c2; c++) if (!sh.outline || r === r1 || r === r2 || c === c1 || c === c2) out.push([r, c]);
+  } else {
+    const rad = Math.hypot(sh.b.r - sh.a.r, sh.b.c - sh.a.c) + .5;
+    for (let r = Math.floor(sh.a.r - rad); r <= sh.a.r + rad; r++) for (let c = Math.floor(sh.a.c - rad); c <= sh.a.c + rad; c++) {
+      const d = Math.hypot(r - sh.a.r, c - sh.a.c);
+      if (d <= rad && (!sh.outline || d > rad - 1)) out.push([r, c]);
+    }
+  }
+  return out.filter(([r, c]) => r >= 0 && c >= 0 && r < M.rows && c < M.cols);
+}
+function drawMap() {
+  const s = M.cell, W = M.cols * s, H = M.rows * s, svg = $('#map');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  let h = `<rect width="${W}" height="${H}" fill="#16110c"/>`, clips = '';
+  for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
+    const k = M.grid[r][c];
+    if (k !== 'empty') h += `<rect x="${c * s}" y="${r * s}" width="${s}" height="${s}" fill="${groundFill(GROUND[k] ? k : 'floor')}"/>`;
+  }
+  for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
+    const o = objInfo(M.obj[r][c]); if (!o) continue;
+    const x = c * s, y = r * s;
+    h += `<use href="#o-${o.k}" x="${x}" y="${y}" width="${s}" height="${s}"${o.rot ? ` transform="rotate(${o.rot} ${x + s / 2} ${y + s / 2})"` : ''}/>`;
+  }
+  const fogFill = pv() ? '#0b0907' : 'rgba(8,6,5,.55)';
+  const drawFog = () => { for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) if (fogAt(r, c)) h += `<rect x="${c * s}" y="${r * s}" width="${s}" height="${s}" fill="${fogFill}"${pv() ? '' : ' stroke="rgba(150,160,170,.25)"'}/>`; };
+  if (!pv()) drawFog();
+  reach().forEach((d, k) => {
+    const [r, c] = k.split(',').map(Number);
+    if (pv() && fogAt(r, c)) return;
+    h += `<rect x="${c * s}" y="${r * s}" width="${s}" height="${s}" fill="rgba(224,171,72,.2)"/>`;
+    if (d && s >= 30) h += `<text x="${c * s + s - 3}" y="${r * s + 11}" text-anchor="end" font-size="9" font-weight="700" fill="rgba(255,240,200,.85)" stroke="rgba(0,0,0,.5)" stroke-width="2" paint-order="stroke">${d * 5}</text>`;
+  });
+  h += `<g stroke="rgba(0,0,0,.25)" stroke-width="1">`;
+  for (let c = 0; c <= M.cols; c++) h += `<line x1="${c * s}" y1="0" x2="${c * s}" y2="${H}"/>`;
+  for (let r = 0; r <= M.rows; r++) h += `<line x1="0" y1="${r * s}" x2="${W}" y2="${r * s}"/>`;
+  h += `</g>`;
+  /* light and darkness */
+  const dark = (100 - (M.light ?? 100)) / 100;
+  if (dark > 0) {
+    let holes = '', glow = '';
+    const addLight = (cx, cy, bright) => {
+      const rr = bright * 2 * s;
+      holes += `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="url(#lgHole)"/>`;
+      if (dark > .2) glow += `<circle cx="${cx}" cy="${cy}" r="${bright * s}" fill="url(#lgGlow)"/>`;
+    };
+    for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
+      const o = objInfo(M.obj[r][c]); if (!o) continue;
+      const L2 = LIGHTS[o.k]; if (L2) addLight((c + .5) * s, (r + .5) * s, L2);
+    }
+    for (const t of M.tokens) if (t.light && (!pv() || seen(t))) { const z = s * (t.size || 1); addLight(t.c * s + z / 2, t.r * s + z / 2, 4); }
+    const op = dark * (pv() ? .93 : .62);
+    h += `<defs><radialGradient id="lgHole"><stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+      <radialGradient id="lgGlow"><stop offset="0" stop-color="#ffb347" stop-opacity=".28"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+      <mask id="darkMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs>
+      <rect width="${W}" height="${H}" fill="#04060c" opacity="${op}" mask="url(#darkMask)"/>${glow}`;
+  }
+  const a = active();
+  for (const t of [...order()].reverse()) {
+    if (pv() && !seen(t)) continue;
+    const z = s * (t.size || 1), cx = t.c * s + z / 2, cy = t.r * s + z / 2, rad = z * .4, dead = t.hp <= 0;
+    const pct = Math.max(0, t.hp / t.max), hc = pct > .5 ? '#5fbf6a' : pct > .25 ? '#e0ab48' : '#d9483b';
+    const ini = esc(t.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
+    const img = safeImg(t.img);
+    h += `<g class="tok" data-tok="${t.id}" opacity="${dead ? .45 : t.hidden ? .55 : 1}">`;
+    if (a && a.id === t.id) h += `<circle cx="${cx}" cy="${cy}" r="${rad + 6}" fill="#e0ab48" filter="url(#glow)"/>`;
+    h += `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="#1c1510"/>`;
+    if (img) { clips += `<clipPath id="cp-${t.id}"><circle cx="${cx}" cy="${cy}" r="${rad}"/></clipPath>`; h += `<image href="${img}" x="${cx - rad}" y="${cy - rad}" width="${rad * 2}" height="${rad * 2}" clip-path="url(#cp-${t.id})" preserveAspectRatio="xMidYMid slice"/>`; }
+    else if (TYPES[t.type] && TYPES[t.type].g) h += `<g transform="translate(${cx - rad * .62} ${cy - rad * .62}) scale(${rad * 1.24 / 24})" fill="#f3ead8" style="color:#f3ead8">${TYPES[t.type].g}</g>`;
+    else h += `<text x="${cx}" y="${cy + rad * .3}" text-anchor="middle" font-family="Cinzel,serif" font-weight="800" font-size="${rad * .85}" fill="#f3ead8">${ini}</text>`;
+    h += `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="${SIDE[t.side]}" stroke-width="${Math.max(3, s * .09)}"/>`;
+    if (!(pv() && t.side === 'foe')) h += `<rect x="${cx - rad}" y="${cy + rad + 2}" width="${rad * 2}" height="${Math.max(4, s * .1)}" rx="2" fill="rgba(0,0,0,.6)"/>
+      <rect x="${cx - rad}" y="${cy + rad + 2}" width="${rad * 2 * pct}" height="${Math.max(4, s * .1)}" rx="2" fill="${hc}"/>`;
+    else if (pct <= .5 && !dead) h += `<text x="${cx}" y="${cy + rad + 12}" text-anchor="middle" font-size="10" font-weight="700" fill="#ff8a7a" stroke="#000" stroke-width="2.5" paint-order="stroke">Bloodied</text>`;
+    t.conds.slice(0, 4).forEach((e, i) => { h += `<circle cx="${cx + rad * .95 - i * 7}" cy="${cy - rad * .85}" r="${Math.max(4, s * .1)}" fill="${effColor(e.n)}" stroke="#fff" stroke-width="1.2"/>`; });
+    if (t.hidden) h += `<circle cx="${cx}" cy="${cy}" r="${rad + 4}" fill="none" stroke="#7fb0ff" stroke-dasharray="2 4" stroke-width="2.5"/>`;
+    if (multi.includes(t.id) && !pv()) h += `<circle cx="${cx}" cy="${cy}" r="${rad + 5}" fill="none" stroke="#7fb0ff" stroke-width="3"/>`;
+    if (selId === t.id && !pv()) h += `<circle cx="${cx}" cy="${cy}" r="${rad + 3}" fill="none" stroke="#fff" stroke-dasharray="4 3" stroke-width="2"/>`;
+    if (dead) h += `<path d="M${cx - rad * .6} ${cy - rad * .6}L${cx + rad * .6} ${cy + rad * .6}M${cx + rad * .6} ${cy - rad * .6}L${cx - rad * .6} ${cy + rad * .6}" stroke="#d9483b" stroke-width="4"/>`;
+    h += `</g>`;
+  }
+  if (pv()) drawFog();
+  if (boxSel) {
+    const r1 = Math.min(boxSel.a.r, boxSel.b.r), r2 = Math.max(boxSel.a.r, boxSel.b.r), c1 = Math.min(boxSel.a.c, boxSel.b.c), c2 = Math.max(boxSel.a.c, boxSel.b.c);
+    h += `<rect x="${c1 * s}" y="${r1 * s}" width="${(c2 - c1 + 1) * s}" height="${(r2 - r1 + 1) * s}" fill="rgba(127,176,255,.15)" stroke="#7fb0ff" stroke-width="2" stroke-dasharray="6 4"/>`;
+  }
+  if (ruler) {
+    const x1 = (ruler.a.c + .5) * s, y1 = (ruler.a.r + .5) * s, x2 = (ruler.b.c + .5) * s, y2 = (ruler.b.r + .5) * s;
+    const sq = Math.max(Math.abs(ruler.b.r - ruler.a.r), Math.abs(ruler.b.c - ruler.a.c));
+    h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#000" stroke-width="6" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffd36b" stroke-width="3" stroke-dasharray="8 5" stroke-linecap="round"/>
+      <circle cx="${x1}" cy="${y1}" r="6" fill="#ffd36b" stroke="#000" stroke-width="2"/><circle cx="${x2}" cy="${y2}" r="6" fill="#ffd36b" stroke="#000" stroke-width="2"/>
+      <rect x="${x2 + 10}" y="${y2 - 26}" width="${sq >= 20 ? 92 : 80}" height="24" rx="6" fill="rgba(20,15,10,.92)" stroke="#ffd36b"/>
+      <text x="${x2 + 16}" y="${y2 - 9}" font-size="14" font-weight="800" fill="#ffd36b">${sq * 5} ft</text><text x="${x2 + (sq >= 20 ? 64 : 58)}" y="${y2 - 9}" font-size="10" fill="#c2b59b">${sq} sq</text>`;
+  }
+  if (shape) {
+    for (const [r, c] of shapeCells(shape)) h += `<rect x="${c * s}" y="${r * s}" width="${s}" height="${s}" fill="rgba(255,255,255,.28)" stroke="#fff"/>`;
+    const lbl = (x, y, t) => `<text x="${x}" y="${y}" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">${t}</text>`;
+    if (shape.kind === 'circle') {
+      const rad = Math.hypot(shape.b.r - shape.a.r, shape.b.c - shape.a.c) + .5;
+      h += `<circle cx="${(shape.a.c + .5) * s}" cy="${(shape.a.r + .5) * s}" r="${rad * s}" fill="none" stroke="#e0ab48" stroke-width="2" stroke-dasharray="6 4"/>` + lbl((shape.a.c + .5) * s, Math.max(14, (shape.a.r + .5 - rad) * s - 6), `${Math.round(rad * 2) * 5} ft across`);
+    } else {
+      const w = Math.abs(shape.b.c - shape.a.c) + 1, hh = Math.abs(shape.b.r - shape.a.r) + 1;
+      h += lbl((Math.min(shape.a.c, shape.b.c) + w / 2) * s, Math.max(14, Math.min(shape.a.r, shape.b.r) * s - 6), `${w * 5} × ${hh * 5} ft`);
+    }
+  }
+  if (drag && drag.ghost) {
+    const t = tok(drag.id), z = s * (t.size || 1);
+    h += `<rect x="${drag.ghost.c * s}" y="${drag.ghost.r * s}" width="${z}" height="${z}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 4"/>
+      <text x="${drag.ghost.c * s + z / 2}" y="${Math.max(14, drag.ghost.r * s - 6)}" text-anchor="middle" font-size="14" font-weight="700" fill="${drag.over ? '#ff8a7a' : '#fff'}" stroke="#000" stroke-width="3" paint-order="stroke">${drag.ft === null ? 'No path' : drag.ft + ' ft' + (drag.isAct ? ' of ' + drag.limit : '')}</text>`;
+  }
+  svg.innerHTML = (clips ? `<defs>${clips}</defs>` : '') + h;
+  drawWeather();
+}
+
+/* ================= side panels ================= */
+const avatar = t => { const img = safeImg(t.img); return img ? `<img src="${img}" alt="">` : (iconSvg(t.type) || `<b style="font-family:Cinzel,serif;font-size:12px">${esc(t.name.slice(0, 2).toUpperCase())}</b>`); };
+function drawInit() {
+  const a = active();
+  $('#initList').innerHTML = order().filter(t => !pv() || seen(t)).map((t, idx) => {
+    const pct = Math.max(0, t.hp / t.max) * 100, col = pct > 50 ? '#5fbf6a' : pct > 25 ? '#e0ab48' : '#d9483b';
+    return `<li data-sel="${t.id}" class="${a && a.id === t.id ? 'act' : ''} ${selId === t.id || multi.includes(t.id) ? 'sel' : ''} ${t.hp <= 0 ? 'dead' : ''}" title="${esc(t.name + (t.desc && (!pv() || t.descPub) ? '\n' + t.desc : ''))}">
+      <span class="grip pos" data-grip="${t.id}" title="Turn ${idx + 1}. Drag to change the order."><b>${idx + 1}</b><i>&#8942;&#8942;</i></span>
+      <span class="i" style="background:${SIDE[t.side]}33;color:${SIDE[t.side]}">${t.init}</span>
+      <span class="av" style="border-color:${SIDE[t.side]}">${avatar(t)}</span>
+      <span><span class="n">${esc(t.name)}${t.lvl ? `<span class="lv">Lv ${+t.lvl}</span>` : ''}${t.hidden && !pv() ? '<span class="eye" title="Hidden from players">hidden</span>' : ''}</span>
+        <span class="meta"><span class="bar"><i style="width:${pct}%;background:${col}"></i></span><span class="hpnum">${pv() && t.side === 'foe' ? (t.hp <= 0 ? 'Down' : t.hp / t.max <= .5 ? 'Bloodied' : '') : `${t.hp}/${t.max}`}</span>
+        ${t.conds.length ? `<span class="dots" title="${esc(t.conds.map(c => c.n).join(', '))}">${t.conds.slice(0, 4).map(c => `<i style="background:${effColor(c.n)}"></i>`).join('')}</span>` : ''}</span></span></li>`;
+  }).join('') || '<li style="display:block;cursor:default">No creatures yet</li>';
+  $('#roundN').textContent = M.round;
+  const aName = a ? (pv() && !seen(a) ? 'Unseen creature' : a.name) : '';
+  $('#whoTurn').textContent = a ? `${aName}'s turn` : '';
+  $('#fRound').textContent = M.round; $('#fWho').textContent = a ? `${aName}'s turn` : '';
+  if (!a || (pv() && !seen(a))) { $('#mvBox').innerHTML = ''; return; }
+  const total = a.spd * (M.dash[a.id] ? 2 : 1), left = Math.max(0, mvLeft(a));
+  $('#mvBox').innerHTML = `<div class="top"><span>${esc(a.name)} movement</span><span><b>${left}</b> / ${total} ft left</span></div>
+    <div class="bar"><i style="width:${total ? left / total * 100 : 0}%;background:#e0ab48"></i></div>
+    <div class="hint" style="margin:0 0 6px">Used ${total - left} ft. Difficult terrain costs double.</div>
+    <div class="btns dmonly"><button id="dashBtn" class="${M.dash[a.id] ? 'on' : ''}">Dash (x2)</button><button id="mvReset">Reset movement</button></div>`;
+}
+function effOptions() {
+  let h = '';
+  for (const [g, list] of Object.entries(EFFECTS)) h += `<optgroup label="${g}">${list.map(([n]) => `<option>${esc(n)}</option>`).join('')}</optgroup>`;
+  if ((M.customEffects || []).length) h += `<optgroup label="Your effects">${M.customEffects.map(e => `<option>${esc(e.n)}</option>`).join('')}</optgroup>`;
+  return h;
+}
+function drawSel() {
+  const t = tok(selId), el = $('#selCard');
+  multi = multi.filter(id => tok(id));
+  if (multi.length > 1) { drawGroup(el); return; }
+  if (!t) { el.innerHTML = '<h2>Creature</h2><p style="color:var(--muted);margin:0">Click a token or a name in the turn order to manage its health, effects and picture.</p>'; return; }
+  const pct = Math.max(0, t.hp / t.max) * 100;
+  el.innerHTML = `<h2 style="color:${SIDE[t.side]}">${t.side === 'ally' ? 'Ally' : t.side === 'foe' ? 'Enemy' : 'Neutral'}</h2>
+    <h3><span class="av" style="border-color:${SIDE[t.side]}">${avatar(t)}</span>${esc(t.name)}</h3>
+    <div class="bar big"><i style="width:${pct}%;background:${pct > 50 ? '#5fbf6a' : pct > 25 ? '#e0ab48' : '#d9483b'}"></i></div>
+    <div style="font-family:Cinzel,serif;font-size:22px">${t.hp} <span style="color:var(--muted);font-size:15px">/ ${t.max} HP</span></div>
+    <div class="hpctl"><input id="hpAmt" type="number" min="0" value="5" aria-label="Amount"><button class="dmg" data-hp="-1">Damage</button><button class="heal" data-hp="1">Heal</button></div>
+    <div class="stats">
+      <label><span class="lbl">AC</span><input data-f="ac" type="number" value="${t.ac}"></label>
+      <label><span class="lbl">Init</span><input data-f="init" type="number" value="${t.init}"></label>
+      <label><span class="lbl">Speed</span><input data-f="spd" type="number" step="5" value="${t.spd}"></label>
+      <label><span class="lbl">Max HP</span><input data-f="max" type="number" min="1" value="${t.max}"></label>
+    </div>
+    <div class="stats" style="grid-template-columns:1fr 3fr">
+      <label><span class="lbl">Level</span><input data-f="lvl" type="number" min="0" max="30" value="${t.lvl || ''}" placeholder="-"></label>
+    </div>
+    <label class="chk" style="margin-top:8px;padding:0"><input type="checkbox" id="lightChk" ${t.light ? 'checked' : ''}> Carries a light (torch: 20 ft bright, 20 ft dim)</label>
+    <div class="row2"><label><span class="lbl">Type / class</span><select data-f="type">${typeOpts(t.type)}</select></label>
+      <label><span class="lbl">Side</span><select data-f="side"><option value="ally" ${t.side === 'ally' ? 'selected' : ''}>Ally</option><option value="foe" ${t.side === 'foe' ? 'selected' : ''}>Enemy</option><option value="neu" ${t.side === 'neu' ? 'selected' : ''}>Neutral</option></select></label></div>
+    <span class="lbl" style="margin-top:10px">Description</span>
+    <textarea id="descTx" maxlength="600" rows="3" placeholder="Looks, personality, tactics, loot, secrets...">${esc(t.desc || '')}</textarea>
+    <label class="chk" style="margin-top:4px;padding:0"><input type="checkbox" id="descPub" ${t.descPub ? 'checked' : ''}> Players can read it (otherwise only on the DM screen)</label>
+    <label class="chk" style="margin-top:10px;padding:0"><input type="checkbox" id="hidChk" ${t.hidden ? 'checked' : ''}> Hidden from players</label>
+    <span class="lbl" style="margin-top:10px">Effects</span>
+    <div class="effs">${t.conds.length ? t.conds.map((c, i) => `<span class="eff" style="--c:${effColor(c.n)}">${esc(c.n)}${c.r ? ` <small>${c.r} rd${c.r > 1 ? 's' : ''}</small>` : ''}<button data-rmeff="${i}" aria-label="Remove ${esc(c.n)}">&times;</button></span>`).join('') : '<span class="hint" style="margin:0">None</span>'}</div>
+    <div class="addeff"><select id="effSel">${effOptions()}</select><input id="effRds" type="number" min="1" placeholder="rds" title="Rounds (leave blank to last until removed)"><button id="effAdd">Add</button></div>
+    <details><summary>Create your own effect</summary>
+      <div class="mini"><input id="ceName" maxlength="20" placeholder="e.g. Cursed"><input id="ceCol" type="color" value="#c040a0" title="Color"><input id="ceRds" type="number" min="1" placeholder="rds"><button id="ceAdd">Add</button></div>
+      <div class="hint">Rounds count down at the start of this creature's turn. Your effects are saved to the list for next time.</div>
+    </details>
+    <span class="lbl" style="margin-top:10px">Picture</span>
+    <div class="row2"><button id="picUp">Upload picture</button><button id="picRm" ${t.img ? '' : 'disabled'}>Use icon instead</button></div>
+    <input id="picFile" type="file" accept="image/*" hidden>
+    ${(M.portraits || []).length ? `<div class="pics">${M.portraits.map(p => `<button data-pic="${esc(p.id)}" title="Use this picture"><img src="${safeImg(p.d)}" alt=""></button>`).join('')}</div>` : ''}
+    <div class="row2" style="margin-top:10px"><button id="preSave">Save as preset</button><button data-del="1" style="border-color:#b54a3a;color:#ffb3a6">Remove from map</button></div>`;
+}
+function drawAll() {
+  drawMap(); drawInit(); drawSel();
+  $('#lockBtn').classList.toggle('on', M.lock); $('#lockBtn').textContent = 'Turn lock: ' + (M.lock ? 'on' : 'off');
+  $('#rangeBtn').classList.toggle('on', M.range); save(); drawMaps(); drawScene();
+}
+
+/* ================= panel events ================= */
+function pick(id, add) {
+  if (add && !pv()) {
+    if (!multi.length && selId && selId !== id) multi = [selId];
+    multi = multi.includes(id) ? multi.filter(x => x !== id) : [...multi, id];
+    if (multi.length === 1) { selId = multi[0]; multi = []; } else selId = id;
+  } else { multi = []; selId = id; }
+}
+$('#initList').addEventListener('click', e => { if (e.target.closest('[data-grip]')) return; const li = e.target.closest('[data-sel]'); if (li) { pick(li.dataset.sel, e.shiftKey || e.ctrlKey || e.metaKey); drawAll(); } });
+$('#mvBox').addEventListener('click', e => {
+  const a = active(); if (!a) return;
+  if (e.target.closest('#dashBtn')) { snap(); M.dash[a.id] = !M.dash[a.id]; drawAll(); }
+  if (e.target.closest('#mvReset')) { snap(); M.used[a.id] = 0; drawAll(); }
+});
+let rowDrag = null;
+const list = $('#initList');
+list.addEventListener('pointerdown', e => {
+  const g = e.target.closest('[data-grip]'); if (!g) return;
+  e.preventDefault(); list.setPointerCapture(e.pointerId);
+  rowDrag = {id: g.dataset.grip, target: null, after: false}; g.closest('li').classList.add('dragging');
+});
+list.addEventListener('pointermove', e => {
+  if (!rowDrag) return;
+  list.querySelectorAll('li').forEach(li => li.classList.remove('dropbefore', 'dropafter'));
+  const rows = [...list.querySelectorAll('li[data-sel]')].filter(li => li.dataset.sel !== rowDrag.id);
+  let tgt = null, after = false;
+  for (const li of rows) { const b = li.getBoundingClientRect(); if (e.clientY < b.top + b.height / 2) { tgt = li; break; } }
+  if (!tgt && rows.length) { tgt = rows[rows.length - 1]; after = true; }
+  if (tgt) { tgt.classList.add(after ? 'dropafter' : 'dropbefore'); rowDrag.target = tgt.dataset.sel; rowDrag.after = after; }
+});
+const endRow = () => {
+  if (!rowDrag) return;
+  const {id, target, after} = rowDrag; rowDrag = null;
+  if (target && target !== id) { snap(); order(); const ids = M.orderIds.filter(x => x !== id); let i = ids.indexOf(target); if (after) i++; ids.splice(i, 0, id); M.orderIds = ids; }
+  drawAll();
+};
+list.addEventListener('pointerup', endRow); list.addEventListener('pointercancel', endRow);
+
+$('#selCard').addEventListener('click', async e => {
+  const t = tok(selId); if (!t) return;
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.hp) { snap(); const n = Math.abs(parseInt($('#hpAmt').value) || 0); t.hp = Math.max(0, Math.min(t.max, t.hp + n * +b.dataset.hp)); if (t.hp === 0) toast(`${t.name} is down!`); drawAll(); }
+  else if (b.dataset.rmeff) { snap(); t.conds.splice(+b.dataset.rmeff, 1); drawAll(); }
+  else if (b.id === 'effAdd') {
+    const n = $('#effSel').value, r = parseInt($('#effRds').value) || null;
+    if (!n) return; snap(); t.conds = t.conds.filter(c => c.n !== n); t.conds.push({n, r}); drawAll();
+  }
+  else if (b.id === 'ceAdd') {
+    const n = $('#ceName').value.trim(); if (!n) { toast('Give your effect a name first.'); return; }
+    snap(); M.customEffects = (M.customEffects || []).filter(x => x.n !== n); M.customEffects.push({n, c: safeCol($('#ceCol').value)});
+    t.conds = t.conds.filter(c => c.n !== n); t.conds.push({n, r: parseInt($('#ceRds').value) || null}); drawAll(); toast(`${n} added and saved to your effects.`);
+  }
+  else if (b.id === 'picUp') $('#picFile').click();
+  else if (b.id === 'picRm') { snap(); t.img = ''; drawAll(); }
+  else if (b.dataset.pic) { const p = M.portraits.find(x => x.id === b.dataset.pic); if (p) { snap(); t.img = safeImg(p.d); drawAll(); } }
+  else if (b.id === 'preSave') {
+    const name = t.name.replace(/\s+\d+$/, '');
+    L.presets = L.presets.filter(p => p.name !== name);
+    L.presets.push({name, type: t.type, side: t.side, hp: t.max, ac: t.ac, init: t.init, spd: t.spd, size: t.size || 1, img: safeImg(t.img), desc: t.desc || '', descPub: !!t.descPub, lvl: t.lvl || 0, ib: t.ib || 0, light: !!t.light});
+    L.presets.sort((x, y) => x.name.localeCompare(y.name)); saveL(); drawPresets(); toast(`${name} saved as a preset. Add copies from Add creature.`);
+  }
+  else if (b.dataset.del) { snap(); M.tokens = M.tokens.filter(x => x.id !== t.id); selId = null; drawAll(); }
+});
+$('#selCard').addEventListener('change', async e => {
+  const t = tok(selId); if (!t) return;
+  if (e.target.id === 'descTx') { snap(); t.desc = e.target.value.trim(); drawInit(); drawMaps(); save(); toast('Description saved.'); return; }
+  if (e.target.id === 'descPub') { snap(); t.descPub = e.target.checked; save(); toast(t.descPub ? 'Players can now read this description.' : 'Description is DM only.'); return; }
+  if (e.target.id === 'lightChk') { snap(); t.light = e.target.checked; drawAll(); return; }
+  if (e.target.id === 'hidChk') { snap(); t.hidden = e.target.checked; drawAll(); toast(t.hidden ? `${t.name} is hidden from the player screen.` : `${t.name} is now visible to players.`); return; }
+  if (e.target.id === 'picFile') {
+    const f = e.target.files[0]; if (!f) return;
+    try { const d = await readImage(f, 128, true); snap(); t.img = d; M.portraits = M.portraits || []; M.portraits.push({id: uid(), d}); if (M.portraits.length > 24) M.portraits.shift(); drawAll(); }
+    catch (x) { toast('Could not read that image.'); }
+    return;
+  }
+  const f = e.target.dataset.f; if (!f) return;
+  if (f === 'type' || f === 'side') { snap(); t[f] = e.target.value; drawAll(); return; }
+  if (f === 'lvl') { snap(); t.lvl = parseInt(e.target.value) || 0; drawAll(); return; }
+  const v = parseInt(e.target.value); if (isNaN(v)) return;
+  snap(); t[f] = v;
+  if (f === 'max') { t.max = Math.max(1, v); t.hp = Math.min(t.hp, t.max); }
+  if (f === 'init') M.orderIds = order().map(x => x.id).filter(x => x !== t.id);
+  drawAll();
+});
+
+/* ================= turns ================= */
+function step(dir) {
+  const live = order().filter(t => t.hp > 0); if (!live.length) return;
+  snap();
+  const cur = active(); let i = live.findIndex(t => t.id === cur.id) + dir;
+  if (i >= live.length) { i = 0; M.round++; toast('Round ' + M.round); }
+  if (i < 0) { if (M.round > 1) { M.round--; i = live.length - 1; } else i = 0; }
+  const nxt = live[i]; M.activeId = nxt.id; M.used = {}; M.dash = {};
+  if (dir > 0) {
+    const ended = [];
+    nxt.conds = nxt.conds.filter(c => { if (!c.r) return true; c.r--; if (c.r <= 0) { ended.push(c.n); return false; } return true; });
+    if (ended.length) toast(`${ended.join(', ')} ended on ${nxt.name}.`);
+  }
+  selId = nxt.id; drawAll();
+}
+$('#nextBtn').onclick = () => step(1); $('#prevBtn').onclick = () => step(-1);
+$('#nextBtn2').onclick = () => step(1); $('#prevBtn2').onclick = () => step(-1);
+$('#lockBtn').onclick = () => { M.lock = !M.lock; drawAll(); };
+$('#rangeBtn').onclick = () => { M.range = !M.range; drawAll(); };
+
+/* ================= pointer on map ================= */
+const svg = $('#map');
+function cellAt(e) { const b = svg.getBoundingClientRect(); return {c: Math.floor((e.clientX - b.left) / b.width * M.cols), r: Math.floor((e.clientY - b.top) / b.height * M.rows)}; }
+function applyCell(r, c) {
+  if (tool === 'fog' || tool === 'unfog') { M.fog[r][c] = tool === 'fog' ? 1 : 0; return; }
+  if (tool === 'remove') {
+    if (M.obj[r][c]) M.obj[r][c] = '';
+    else if (M.grid[r][c] !== 'empty') M.grid[r][c] = 'floor';
+  } else if (tool === 'empty') { M.grid[r][c] = 'empty'; M.obj[r][c] = ''; }
+  else if (GROUND[tool]) { M.grid[r][c] = tool; if (GROUND[tool].m === 'block') M.obj[r][c] = ''; }
+  else { M.obj[r][c] = tool + (rot ? '|' + rot : ''); if (M.grid[r][c] === 'empty') M.grid[r][c] = 'floor'; }
+}
+function paint(e) {
+  const {r, c} = cellAt(e);
+  if (r < 0 || c < 0 || r >= M.rows || c >= M.cols) return;
+  if (tool === 'remove') {
+    const hit = M.tokens.find(t => r >= t.r && r < t.r + (t.size || 1) && c >= t.c && c < t.c + (t.size || 1));
+    if (hit) { M.tokens = M.tokens.filter(t => t !== hit); if (selId === hit.id) selId = null; toast(hit.name + ' removed. Undo brings it back.'); drawAll(); return; }
+  }
+  const key = () => M.grid[r][c] + '/' + M.obj[r][c] + '/' + M.fog[r][c];
+  const before = key(); applyCell(r, c);
+  if (before !== key()) drawMap();
+}
+svg.addEventListener('pointerdown', e => {
+  if (tool === 'ruler') { const p0 = cellAt(e); ruler = {a: p0, b: p0, live: true}; svg.setPointerCapture(e.pointerId); drawMap(); return; }
+  if (tool !== 'move') {
+    svg.setPointerCapture(e.pointerId); snap();
+    if (brush === 'square') { painting = true; paint(e); return; }
+    const p0 = cellAt(e); shape = {kind: brush, a: p0, b: p0, outline}; drawMap(); return;
+  }
+  const g = e.target.closest('[data-tok]');
+  if (!g) { if (!pv()) { const p0 = cellAt(e); boxSel = {a: p0, b: p0, add: e.shiftKey || e.ctrlKey || e.metaKey}; svg.setPointerCapture(e.pointerId); } return; }
+  const t = tok(g.dataset.tok);
+  if ((e.shiftKey || e.ctrlKey || e.metaKey) && !pv()) { pick(t.id, true); drawAll(); return; }
+  pick(t.id, false);
+  if (pv() && t.side !== 'ally') { drawAll(); return; }
+  const a = active();
+  if (M.lock && (!a || a.id !== t.id)) { drawAll(); toast(`It's ${a ? a.name : 'no one'}'s turn. Turn lock is on.`); return; }
+  const isAct = a && a.id === t.id;
+  drag = {id: t.id, from: {r: t.r, c: t.c}, ghost: {r: t.r, c: t.c}, ft: 0, over: false, dist: distMap(t.r, t.c), limit: isAct ? Math.max(0, mvLeft(t)) : t.spd, isAct};
+  svg.setPointerCapture(e.pointerId); drawAll();
+});
+svg.addEventListener('pointermove', e => {
+  if (ruler && ruler.live) { const p1 = cellAt(e); if (p1.r !== ruler.b.r || p1.c !== ruler.b.c) { ruler.b = {r: Math.max(0, Math.min(M.rows - 1, p1.r)), c: Math.max(0, Math.min(M.cols - 1, p1.c))}; drawMap(); } return; }
+  if (painting || shape || drag || boxSel || ruler && ruler.live) $('#hoverInfo').classList.remove('show');
+  if (boxSel) { const p1 = cellAt(e); if (p1.r !== boxSel.b.r || p1.c !== boxSel.b.c) { boxSel.b = p1; drawMap(); } return; }
+  if (painting) return paint(e);
+  if (shape) { const p1 = cellAt(e); if (p1.r !== shape.b.r || p1.c !== shape.b.c) { shape.b = p1; drawMap(); } return; }
+  if (!drag) {
+    const {r, c} = cellAt(e), hi = $('#hoverInfo');
+    const place = () => { hi.classList.add('show'); const w = hi.offsetWidth, h = hi.offsetHeight, x = e.clientX + 16 + w > window.innerWidth ? e.clientX - w - 12 : e.clientX + 16; hi.style.left = x + 'px'; hi.style.top = Math.max(4, Math.min(window.innerHeight - h - 4, e.clientY - 34)) + 'px'; };
+    const tg = e.target.closest && e.target.closest('[data-tok]'), ht = tg && tok(tg.dataset.tok);
+    if (ht && !L.hoverOff && (!pv() || seen(ht))) {
+      const showDesc = ht.desc && (!pv() || ht.descPub);
+      const hp = pv() && ht.side === 'foe' ? (ht.hp <= 0 ? 'Down' : ht.hp / ht.max <= .5 ? 'Bloodied' : '') : `${ht.hp}/${ht.max} HP · AC ${ht.ac}`;
+      hi.classList.add('tokhov');
+      hi.innerHTML = `<b>${esc(ht.name)}</b>${hp ? ' · ' + hp : ''}${ht.conds.length ? ' · ' + esc(ht.conds.map(c => c.n).join(', ')) : ''}${showDesc ? `<span class="desc">${esc(ht.desc)}</span>` : ''}${!pv() && ht.desc && !ht.descPub ? '<span class="tag2">Description is DM only</span>' : ''}`;
+      place(); return;
+    }
+    hi.classList.remove('tokhov');
+    if (pv()) { hi.classList.remove('show'); return; }
+    if (r >= 0 && c >= 0 && r < M.rows && c < M.cols) {
+      const o = objInfo(M.obj[r][c]), g = GROUND[M.grid[r][c]] || GROUND.empty;
+      const mv = blocked(r, c) ? 'blocks movement' : cost(r, c) === 2 ? 'difficult terrain, 10 ft' : 'normal, 5 ft';
+      const hi = $('#hoverInfo');
+      if (L.hoverOff) { hi.classList.remove('show'); return; }
+      hi.innerHTML = `<b>${esc(o ? o.d.n : g.n)}</b>${o ? ' on ' + esc(g.n) : ''} · ${mv}`;
+      hi.classList.add('show');
+      const w = hi.offsetWidth, x = e.clientX + 16 + w > window.innerWidth ? e.clientX - w - 12 : e.clientX + 16;
+      hi.style.left = x + 'px'; hi.style.top = Math.max(4, e.clientY - 34) + 'px';
+    } else $('#hoverInfo').classList.remove('show');
+    return;
+  }
+  const t = tok(drag.id), {r, c} = cellAt(e);
+  const nr = Math.max(0, Math.min(M.rows - (t.size || 1), r)), nc = Math.max(0, Math.min(M.cols - (t.size || 1), c));
+  if (nr === drag.ghost.r && nc === drag.ghost.c) return;
+  drag.ghost = {r: nr, c: nc};
+  const d = drag.dist.get(nr + ',' + nc);
+  drag.ft = d === undefined ? null : d * 5;
+  drag.over = drag.ft === null || drag.ft > drag.limit;
+  drawMap();
+});
+const endPtr = () => {
+  if (ruler && ruler.live) { ruler.live = false; return; }
+  if (boxSel) {
+    const r1 = Math.min(boxSel.a.r, boxSel.b.r), r2 = Math.max(boxSel.a.r, boxSel.b.r), c1 = Math.min(boxSel.a.c, boxSel.b.c), c2 = Math.max(boxSel.a.c, boxSel.b.c);
+    const inside = M.tokens.filter(t => t.r + (t.size || 1) - 1 >= r1 && t.r <= r2 && t.c + (t.size || 1) - 1 >= c1 && t.c <= c2).map(t => t.id);
+    const add = boxSel.add; boxSel = null;
+    if (r1 === r2 && c1 === c2 && !inside.length) { if (!add) { multi = []; selId = null; } drawAll(); return; }
+    const all = add ? [...new Set([...(multi.length ? multi : selId ? [selId] : []), ...inside])] : inside;
+    if (all.length > 1) { multi = all; selId = all[all.length - 1]; } else { multi = []; selId = all[0] || null; }
+    if (all.length > 1) toast(`${all.length} creatures selected.`);
+    drawAll(); return;
+  }
+  if (painting) { painting = false; drawAll(); return; }
+  if (shape) { for (const [r, c] of shapeCells(shape)) applyCell(r, c); shape = null; drawAll(); return; }
+  if (!drag) return;
+  const t = tok(drag.id), {r, c} = drag.ghost;
+  if (r === drag.from.r && c === drag.from.c) { drag = null; drawAll(); return; }
+  if (blocked(r, c)) toast("Can't stand there.");
+  else {
+    snap(); t.r = r; t.c = c;
+    if (drag.isAct && drag.ft !== null) M.used[t.id] = (M.used[t.id] || 0) + drag.ft;
+    if (drag.ft === null) toast(`${t.name} moved somewhere with no walking path (teleport or fly?).`);
+    else if (drag.over) toast(`${t.name} moved ${drag.ft} ft, past their ${drag.limit} ft of movement left.`);
+  }
+  drag = null; drawAll();
+};
+svg.addEventListener('pointerup', endPtr); svg.addEventListener('pointercancel', endPtr);
+svg.addEventListener('pointerleave', () => $('#hoverInfo').classList.remove('show'));
+$('.mapcard').addEventListener('scroll', () => $('#hoverInfo').classList.remove('show'));
+
+/* ================= keys, undo, room, add ================= */
+function undo() { const last = hist.pop(); if (!last) { toast('Nothing to undo.'); return; } M = JSON.parse(last); multi = []; if (!M.fog) M.fog = blankFog(); if (M.light === undefined) M.light = 100; if (selId && !tok(selId)) selId = null; $('#colsIn').value = M.cols; $('#rowsIn').value = M.rows; drawDefs(); drawLib(); drawAll(); }
+$('#undoBtn').onclick = undo;
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea') || document.querySelector('dialog[open]')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) { rot = (rot + 90) % 360; drawTools(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && selId && !pv()) { e.preventDefault(); snap(); const t = tok(selId); M.tokens = M.tokens.filter(x => x.id !== selId); selId = null; toast((t ? t.name : 'Creature') + ' removed. Undo brings it back.'); drawAll(); }
+  else if (e.key === 'Escape') { if (document.body.classList.contains('full')) setFull(false); tool = 'move'; ruler = null; drawTools(); drawLib(); drawMap(); }
+  else if (e.key.toLowerCase() === 'n') step(1);
+  else if (e.key.toLowerCase() === 'm') { tool = 'move'; drawTools(); drawLib(); }
+  else if (e.key.toLowerCase() === 'h') toggleInfo();
+  else if (e.key.toLowerCase() === 'l') { tool = 'ruler'; drawTools(); drawLib(); }
+});
+function resize(cols, rows) {
+  const g = [], o = [];
+  for (let r = 0; r < rows; r++) { g.push([]); o.push([]); for (let c = 0; c < cols; c++) { g[r].push(M.grid[r] && M.grid[r][c] ? M.grid[r][c] : 'empty'); o[r].push(M.obj[r] && M.obj[r][c] ? M.obj[r][c] : ''); } }
+  const f = Array.from({length: rows}, (_, r) => Array.from({length: cols}, (_, c) => (M.fog[r] && M.fog[r][c]) || 0));
+  M.grid = g; M.obj = o; M.fog = f; M.cols = cols; M.rows = rows;
+  M.tokens.forEach(t => { t.r = Math.min(t.r, rows - 1); t.c = Math.min(t.c, cols - 1); });
+}
+$('#sizeBtn').onclick = () => {
+  const c = Math.max(5, Math.min(60, parseInt($('#colsIn').value) || M.cols)), r = Math.max(5, Math.min(60, parseInt($('#rowsIn').value) || M.rows));
+  snap(); resize(c, r); drawAll(); toast(`Room is now ${c} × ${r} squares (${c * 5} × ${r * 5} ft)`);
+};
+$('#zoom').addEventListener('input', e => { M.cell = +e.target.value; drawMap(); save(); });
+$('#fillBtn').onclick = () => { snap(); M.grid = M.grid.map(row => row.map(k => k === 'empty' ? 'floor' : k)); drawAll(); };
+$('#edgeBtn').onclick = () => { snap(); M.grid = M.grid.map((row, r) => row.map((k, c) => (r === 0 || c === 0 || r === M.rows - 1 || c === M.cols - 1) ? 'wall' : k)); drawAll(); };
+$('#clearBtn').onclick = () => { snap(); M.grid = M.grid.map(row => row.map(() => 'empty')); M.obj = M.obj.map(row => row.map(() => '')); M.fog = blankFog(); drawAll(); toast('Map cleared. Undo brings it back.'); };
+$('#sampleBtn').onclick = () => { snap(); const keep = {customBlocks: M.customBlocks, customEffects: M.customEffects, portraits: M.portraits}; M = Object.assign(sample(), keep); M.fog = blankFog(); M.mapName = 'Tavern (sample)'; M.dirty = false; selId = null; $('#colsIn').value = M.cols; $('#rowsIn').value = M.rows; drawDefs(); drawLib(); drawAll(); };
+$('#aType').innerHTML = typeOpts('monster');
+$('#aType').addEventListener('change', () => { $('#aType').dataset.touched = 1; });
+$('#aName').addEventListener('input', e => { if (!$('#aType').dataset.touched) $('#aType').value = guessType(e.target.value); });
+$('#addBtn').onclick = async () => {
+  const name = $('#aName').value.trim() || 'Creature', size = +$('#aSize').value;
+  let img = '';
+  const f = $('#aPic').files[0];
+  if (f) { try { img = await readImage(f, 128, true); M.portraits = M.portraits || []; M.portraits.push({id: uid(), d: img}); } catch (x) { toast('Could not read that picture.'); } }
+  let spot = null;
+  const cr = Math.floor(M.rows / 2), cc = Math.floor(M.cols / 2);
+  for (let d = 0; d < Math.max(M.rows, M.cols) && !spot; d++)
+    for (let r = cr - d; r <= cr + d && !spot; r++) for (let c = cc - d; c <= cc + d && !spot; c++)
+      if (!blocked(r, c) && !M.tokens.some(t => t.r === r && t.c === c)) spot = {r, c};
+  if (!spot) spot = {r: 0, c: 0};
+  const hp = Math.max(1, parseInt($('#aHp').value) || 10);
+  snap();
+  const t = {id: uid(), name, type: $('#aType').value, side: $('#aSide').value, hp, max: hp, ac: parseInt($('#aAc').value) || 10, init: parseInt($('#aInit').value) || 0, spd: parseInt($('#aSpd').value) || 30, r: spot.r, c: spot.c, size, conds: [], img, desc: $('#aDesc').value.trim(), descPub: false, lvl: parseInt($('#aLvl').value) || 0, ib: 0};
+  M.tokens.push(t); selId = t.id; $('#aName').value = ''; $('#aPic').value = ''; $('#aDesc').value = ''; $('#aLvl').value = ''; delete $('#aType').dataset.touched;
+  drawAll(); toast(`${name} added`);
+};
+
+/* ---------- group actions ---------- */
+function drawGroup(el) {
+  const ts = multi.map(tok);
+  el.innerHTML = `<h2>${ts.length} creatures selected</h2>
+    <div class="grp-list">${ts.map(t => `<span style="border-color:${SIDE[t.side]}">${esc(t.name)} ${t.hp}/${t.max}</span>`).join('')}</div>
+    <div class="hint" style="margin-top:0">Shift-click tokens or names to add or remove. Drag a box on empty floor to select an area.</div>
+    <span class="lbl">Damage or healing</span>
+    <div class="hpctl" style="grid-template-columns:1fr auto auto auto"><input id="gAmt" type="number" min="0" value="10" aria-label="Amount">
+      <button class="dmg" data-g="dmg">Damage</button><button class="half" data-g="half" title="For creatures that made their saving throw">Half</button><button class="heal" data-g="heal">Heal</button></div>
+    <span class="lbl">Add effect to all</span>
+    <div class="addeff"><select id="gEff">${effOptions()}</select><input id="gRds" type="number" min="1" placeholder="rds"><button data-g="eff">Add</button></div>
+    <div class="row2" style="margin-top:8px"><button data-g="hide">Hide from players</button><button data-g="show">Show to players</button></div>
+    <div class="row2" style="margin-top:6px"><button data-g="clear">Clear selection</button><button data-g="del" style="border-color:#b54a3a;color:#ffb3a6">Remove all</button></div>`;
+}
+$('#selCard').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b || multi.length < 2) return;
+  e.stopImmediatePropagation();
+  const ts = multi.map(tok).filter(Boolean), act = b.dataset.g;
+  if (act === 'clear') { multi = []; drawAll(); return; }
+  snap();
+  if (act === 'dmg' || act === 'half' || act === 'heal') {
+    let n = Math.abs(parseInt($('#gAmt').value) || 0); if (act === 'half') n = Math.floor(n / 2);
+    const down = [];
+    ts.forEach(t => { const before = t.hp; t.hp = Math.max(0, Math.min(t.max, t.hp + (act === 'heal' ? n : -n))); if (before > 0 && t.hp === 0) down.push(t.name); });
+    toast(`${act === 'heal' ? 'Healed' : 'Dealt'} ${n} ${act === 'heal' ? 'HP to' : 'damage to'} ${ts.length} creatures.${down.length ? ' Down: ' + down.join(', ') + '.' : ''}`);
+  }
+  if (act === 'eff') { const n = $('#gEff').value, r = parseInt($('#gRds').value) || null; ts.forEach(t => { t.conds = t.conds.filter(c => c.n !== n); t.conds.push({n, r}); }); toast(`${n} added to ${ts.length} creatures.`); }
+  if (act === 'hide' || act === 'show') ts.forEach(t => t.hidden = act === 'hide');
+  if (act === 'del') { M.tokens = M.tokens.filter(t => !multi.includes(t.id)); multi = []; selId = null; toast('Removed. Undo brings them back.'); }
+  drawAll();
+}, true);
+
+/* ---------- scene: light + weather ---------- */
+function drawScene() {
+  const v = M.light ?? 100;
+  $('#lightR').value = v;
+  $('#lightV').textContent = v >= 90 ? 'Bright daylight' : v >= 55 ? 'Dim (dusk)' : v >= 20 ? 'Dark (night)' : 'Pitch black';
+  document.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('on', +b.dataset.light === v));
+  $('#wxSel').value = M.weather || 'none'; $('#wxDm').checked = !!M.weatherDm;
+}
+$('#lightR').addEventListener('input', e => { M.light = +e.target.value; M.dirty = true; drawScene(); drawMap(); save(); });
+document.querySelectorAll('[data-light]').forEach(b => b.onclick = () => { M.light = +b.dataset.light; M.dirty = true; drawScene(); drawMap(); save(); drawMaps(); });
+$('#wxSel').addEventListener('change', e => { M.weather = e.target.value; M.dirty = true; drawWeather(); save(); drawMaps(); toast(M.weather === 'none' ? 'Weather cleared.' : `${WX_NAMES[M.weather]} is showing on the player screen.`); });
+$('#wxDm').addEventListener('change', e => { M.weatherDm = e.target.checked; drawWeather(); save(); });
+
+/* ---------- backup to file ---------- */
+async function saveFile(filename, text) {
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'application/json'})); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); return true;
+  } catch (x) { toast('This window cannot save files.'); return false; }
+}
+$('#bkExport').onclick = async () => {
+  const cur = {name: (M.mapName || 'Untitled') + ' (in progress)', cols: M.cols, rows: M.rows, grid: M.grid, obj: M.obj, fog: M.fog, tokens: M.tokens, orderIds: M.orderIds, light: M.light, weather: M.weather, saved: Date.now()};
+  const data = {app: 'dnd-battle-map', version: 1, exported: new Date().toISOString(), library: L, current: cur, customBlocks: M.customBlocks || [], customEffects: M.customEffects || [], portraits: M.portraits || []};
+  const d = new Date(), stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (await saveFile(`battle-map-backup-${stamp}.json`, JSON.stringify(data))) toast(`Backup saved: ${L.maps.length} maps, ${L.presets.length} presets, ${(M.customBlocks || []).length} custom blocks.`);
+};
+$('#bkImport').onclick = () => $('#bkFile').click();
+$('#bkFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (d.app !== 'dnd-battle-map' || !d.library) throw 0;
+    const lib = d.library; let nm = 0, np = 0;
+    for (const m of lib.maps || []) { if (!m || !Array.isArray(m.grid)) continue; L.maps = L.maps.filter(x => x.name !== m.name); L.maps.push(m); nm++; }
+    if (d.current && Array.isArray(d.current.grid)) { L.maps = L.maps.filter(x => x.name !== d.current.name); L.maps.push(d.current); nm++; }
+    for (const p of lib.presets || []) { if (!p || !p.name) continue; L.presets = L.presets.filter(x => x.name !== p.name); L.presets.push(p); np++; }
+    L.presets.sort((x, y) => x.name.localeCompare(y.name));
+    L.fav = [...new Set([...L.fav, ...(lib.fav || [])])];
+    snap();
+    for (const b of d.customBlocks || []) if (b && b.k) { M.customBlocks = (M.customBlocks || []).filter(x => x.k !== b.k); M.customBlocks.push({k: String(b.k), n: String(b.n || 'Custom'), c: safeCol(b.c), img: safeImg(b.img), m: ['', 'diff', 'block'].includes(b.m) ? b.m : '', cat: 'Custom'}); }
+    for (const x of d.customEffects || []) if (x && x.n) { M.customEffects = (M.customEffects || []).filter(y => y.n !== x.n); M.customEffects.push({n: String(x.n), c: safeCol(x.c)}); }
+    for (const x of d.portraits || []) if (x && safeImg(x.d)) { M.portraits = M.portraits || []; if (!M.portraits.some(y => y.d === x.d)) M.portraits.push({id: uid(), d: x.d}); }
+    saveL(); drawDefs(); drawLib(); drawPresets(); drawAll();
+    toast(`Backup loaded: ${nm} maps and ${np} presets added. Load any map from the list.`);
+  } catch (x) { toast('That file is not a battle map backup.'); }
+});
+
+/* ---------- screens ---------- */
+function setView(v) {
+  view = v; document.body.classList.toggle('pv', v === 'player');
+  $('#viewDm').classList.toggle('on', v === 'dm'); $('#viewPl').classList.toggle('on', v === 'player');
+  if (v === 'player' && !['move', 'ruler'].includes(tool)) tool = 'move';
+  if (v === 'player' && selId && tok(selId) && !seen(tok(selId))) selId = null;
+  drawTools(); drawAll();
+}
+$('#viewDm').onclick = () => setView('dm');
+$('#viewPl').onclick = () => setView('player');
+function setFull(on) {
+  document.body.classList.toggle('full', on);
+  if (on) {
+    prevCell = M.cell;
+    M.cell = Math.max(16, Math.floor(Math.min((window.innerWidth - 8) / M.cols, (window.innerHeight - 8) / M.rows)));
+    try { const p = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (x) {}
+  } else {
+    if (prevCell) M.cell = prevCell; prevCell = null;
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {}
+  }
+  $('#zoom').value = M.cell; drawAll();
+}
+$('#fullBtn').onclick = () => setFull(true);
+$('#fExit').onclick = () => setFull(false);
+$('#fNext').onclick = () => step(1);
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('full')) setFull(false); });
+window.addEventListener('resize', () => { if (document.body.classList.contains('full')) { M.cell = Math.max(16, Math.floor(Math.min((window.innerWidth - 8) / M.cols, (window.innerHeight - 8) / M.rows))); drawMap(); } });
+
+/* ---------- presets (made by the DM) ---------- */
+function drawPresets() {
+  if (!L.presets.length) { $('#preBox').innerHTML = '<div class="hint" style="margin:0">None yet. Set up a creature, then click Save as preset in its panel.</div>'; return; }
+  $('#preBox').innerHTML = `<div class="rowpre"><select id="preSel" aria-label="Preset">${L.presets.map((p, i) => `<option value="${i}">${esc(p.name)} (HP ${p.hp}, AC ${p.ac})</option>`).join('')}</select>
+    <input id="preQty" type="number" min="1" max="20" value="1" aria-label="How many" title="How many"><button id="preAdd" class="green">Add</button></div>
+    <button id="preDel" style="margin-top:5px;min-height:30px;font-size:12px;color:#ffb3a6">Delete this preset</button>`;
+}
+function freeSpot() {
+  const cr = Math.floor(M.rows / 2), cc = Math.floor(M.cols / 2);
+  for (let d = 0; d < Math.max(M.rows, M.cols); d++)
+    for (let r = cr - d; r <= cr + d; r++) for (let c = cc - d; c <= cc + d; c++)
+      if (!blocked(r, c) && !M.tokens.some(t => r >= t.r && r < t.r + (t.size || 1) && c >= t.c && c < t.c + (t.size || 1))) return {r, c};
+  return {r: 0, c: 0};
+}
+$('#preBox').addEventListener('click', e => {
+  if (e.target.id === 'preAdd') {
+    const p = L.presets[+$('#preSel').value]; if (!p) return;
+    const qty = Math.max(1, Math.min(20, parseInt($('#preQty').value) || 1));
+    snap();
+    const same = M.tokens.filter(t => t.name === p.name || t.name.startsWith(p.name + ' ')).length;
+    for (let i = 0; i < qty; i++) {
+      const spot = freeSpot(), n = qty > 1 || same ? `${p.name} ${same + i + 1}` : p.name;
+      M.tokens.push({id: uid(), name: n, type: p.type, side: p.side, hp: p.hp, max: p.hp, ac: p.ac, init: p.init, spd: p.spd, size: p.size, r: spot.r, c: spot.c, conds: [], img: safeImg(p.img), desc: p.desc || '', descPub: !!p.descPub, lvl: p.lvl || 0, ib: p.ib || 0, light: !!p.light});
+    }
+    drawAll(); toast(`Added ${qty} ${p.name}${qty > 1 ? 's' : ''}.`);
+  }
+  if (e.target.id === 'preDel') {
+    const i = +$('#preSel').value, p = L.presets[i]; if (!p) return;
+    L.presets.splice(i, 1); saveL(); drawPresets(); toast(`Preset ${p.name} deleted.`);
+  }
+});
+
+/* ---------- maps: save, load, new ---------- */
+function drawMaps() {
+  if (M.mapName === undefined) M.mapName = 'Tavern (sample)';
+  $('#curMap').innerHTML = `Current map: <b>${esc(M.mapName || 'Untitled')}</b> <span style="color:var(--muted)">${M.cols}×${M.rows}</span>${M.dirty ? ' <span class="dirty">· unsaved changes</span>' : ''}`;
+  if (document.activeElement !== $('#mapName')) $('#mapName').value = M.mapName || '';
+  $('#mapList').innerHTML = L.maps.length ? L.maps.map((m, i) => `<div><span>${esc(m.name)} <small>${m.cols}×${m.rows}${m.tokens ? ', ' + m.tokens.length + ' creatures' : ''}</small></span><button data-load="${i}">Load</button><button data-mdel="${i}" aria-label="Delete ${esc(m.name)}">&times;</button></div>`).join('')
+    : '<span class="hint">No saved maps yet.</span>';
+}
+function saveMap(name) {
+  name = (name || '').trim() || M.mapName || `Map ${L.maps.length + 1}`;
+  const m = {name, cols: M.cols, rows: M.rows, grid: M.grid, obj: M.obj, fog: M.fog, light: M.light, weather: M.weather, musicId: M.musicId || '', saved: Date.now()};
+  if ($('#mapWithTok').checked) { m.tokens = M.tokens; m.orderIds = M.orderIds; }
+  const existed = L.maps.some(x => x.name === name);
+  L.maps = L.maps.filter(x => x.name !== name); L.maps.unshift(JSON.parse(JSON.stringify(m)));
+  M.mapName = name; M.dirty = false; saveL(); save(); drawMaps();
+  toast(existed ? `Updated "${name}".` : `Saved "${name}".`);
+}
+$('#mapSave').onclick = () => saveMap($('#mapName').value);
+function askSave(next) {
+  if (!M.dirty) { next(); return; }
+  $('#askTitle').textContent = 'Save changes first?';
+  $('#askText').textContent = `"${M.mapName || 'Untitled'}" has changes that are not saved. Save it before you continue?`;
+  const d = $('#askDlg');
+  $('#askYes').onclick = () => { d.close(); saveMap($('#mapName').value || M.mapName); next(); };
+  $('#askNo').onclick = () => { d.close(); next(); };
+  $('#askCancel').onclick = () => d.close();
+  d.showModal();
+}
+function loadMap(i) {
+  const m = JSON.parse(JSON.stringify(L.maps[i])); snap();
+  Object.assign(M, {cols: m.cols, rows: m.rows, grid: m.grid, obj: m.obj, fog: m.fog || null, light: m.light ?? 100, weather: m.weather || 'none'}); multi = [];
+  if (!M.fog) M.fog = blankFog();
+  if (m.tokens) { M.tokens = m.tokens; M.orderIds = m.orderIds; M.activeId = null; M.round = 1; M.used = {}; M.dash = {}; }
+  else M.tokens.forEach(t => { t.r = Math.min(t.r, M.rows - 1); t.c = Math.min(t.c, M.cols - 1); });
+  M.mapName = m.name; M.musicId = m.musicId || ''; M.dirty = false; selId = null; ruler = null;
+  if (M.musicId) toParent({type: 'playMusic', id: M.musicId});
+  $('#colsIn').value = M.cols; $('#rowsIn').value = M.rows; drawAll(); toast(`Loaded "${m.name}". Undo goes back.`);
+}
+$('#mapList').addEventListener('click', e => {
+  const ld = e.target.closest('[data-load]'), dl = e.target.closest('[data-mdel]');
+  if (ld) { const i = +ld.dataset.load; askSave(() => loadMap(i)); }
+  if (dl) {
+    const i = +dl.dataset.mdel, m = L.maps[i];
+    $('#askTitle').textContent = `Delete "${m.name}"?`;
+    $('#askText').textContent = 'This removes the saved copy. The map on screen stays.';
+    const d = $('#askDlg');
+    $('#askYes').textContent = 'Delete'; $('#askNo').style.display = 'none';
+    const reset = () => { $('#askYes').textContent = 'Save first'; $('#askNo').style.display = ''; };
+    $('#askYes').onclick = () => { d.close(); reset(); L.maps.splice(i, 1); saveL(); drawMaps(); toast(`Deleted "${m.name}".`); };
+    $('#askCancel').onclick = () => { d.close(); reset(); };
+    d.showModal();
+  }
+});
+const START = ['empty', 'floor', 'stone', 'wood', 'cobble', 'grass', 'dirt', 'cave', 'sand', 'snow'];
+$('#nGround').innerHTML = START.map(k => `<option value="${k}" ${k === 'floor' ? 'selected' : ''}>${k === 'empty' ? 'Nothing (paint it yourself)' : esc(GROUND[k].n)}</option>`).join('');
+const nFt = () => { $('#nFt').textContent = `${(parseInt($('#nCols').value) || 0) * 5} × ${(parseInt($('#nRows').value) || 0) * 5} ft`; };
+$('#nCols').addEventListener('input', nFt); $('#nRows').addEventListener('input', nFt);
+$('#newMapBtn').onclick = () => askSave(() => { $('#nName').value = ''; $('#nCols').value = M.cols; $('#nRows').value = M.rows; nFt(); $('#newDlg').showModal(); });
+$('#nCancel').onclick = () => $('#newDlg').close();
+$('#nCreate').onclick = () => {
+  const cols = Math.max(5, Math.min(60, parseInt($('#nCols').value) || 20)), rows = Math.max(5, Math.min(60, parseInt($('#nRows').value) || 14));
+  const gk = $('#nGround').value, walls = $('#nWalls').checked, keepParty = $('#nParty').checked;
+  snap();
+  M.cols = cols; M.rows = rows;
+  M.grid = Array.from({length: rows}, (_, r) => Array.from({length: cols}, (_, c) => walls && (r === 0 || c === 0 || r === rows - 1 || c === cols - 1) ? 'wall' : gk));
+  M.obj = Array.from({length: rows}, () => Array(cols).fill(''));
+  M.fog = blankFog();
+  M.tokens = keepParty ? M.tokens.filter(t => t.side === 'ally').map(t => Object.assign(t, {hp: t.max, conds: []})) : [];
+  M.orderIds = null; M.activeId = null; M.round = 1; M.used = {}; M.dash = {};
+  M.tokens.forEach((t, i) => {
+    const r = Math.min(rows - 2, 1 + (walls ? 1 : 0) + Math.floor(i / 4)), c = Math.min(cols - 2, 1 + (walls ? 1 : 0) + (i % 4));
+    t.r = r; t.c = c; if (blocked(r, c)) M.grid[r][c] = gk === 'empty' ? 'floor' : gk;
+  });
+  M.mapName = $('#nName').value.trim() || 'Untitled map'; M.dirty = true; selId = null; ruler = null;
+  $('#newDlg').close(); $('#colsIn').value = cols; $('#rowsIn').value = rows;
+  if (gk === 'empty') { tool = 'floor'; brush = 'box'; drawTools(); drawLib(); toast('Blank map ready. Floor and Box are picked, so drag to draw your first room.'); }
+  else toast(`"${M.mapName}" is ready. Paint from the Library, then Save.`);
+  drawAll();
+};
+
+/* ---------- help ---------- */
+$('#helpBtn').onclick = () => { $('#helpAgain').checked = L.help; $('#helpDlg').showModal(); };
+$('#helpClose').onclick = () => { L.help = $('#helpAgain').checked; saveL(); $('#helpDlg').close(); };
+
+$('#colsIn').value = M.cols; $('#rowsIn').value = M.rows; $('#zoom').value = M.cell;
+if (!L.seeded) { L.maps.push(exampleCave()); L.seeded = true; saveL(); }
+if (!L.seeded2) { L.maps.unshift(examplePort()); L.seeded2 = true; saveL(); }
+/* ---------- link with the music tab and the player window ---------- */
+let tracks = [];
+function toParent(msg) { try { if (window.parent !== window) window.parent.postMessage(Object.assign({src: 'map'}, msg), '*'); } catch (e) {} }
+function drawMusicSel() {
+  if (!tracks.length) { $('#musicRow').style.display = 'none'; return; }
+  $('#musicRow').style.display = '';
+  const groups = {}; tracks.forEach(t => (groups[t.tab || 'Music'] = groups[t.tab || 'Music'] || []).push(t));
+  $('#mapMusic').innerHTML = '<option value="">None</option>' + Object.entries(groups).map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+  $('#mapMusic').value = tracks.some(t => t.id === M.musicId) ? M.musicId : '';
+}
+$('#mapMusic').addEventListener('change', e => { M.musicId = e.target.value; M.dirty = true; save(); drawMaps(); });
+$('#mapMusicPlay').onclick = () => { if (M.musicId) toParent({type: 'playMusic', id: M.musicId}); else toast('Pick a song for this map first.'); };
+window.addEventListener('message', e => {
+  const d = e.data || {}; if (d.dst !== 'map') return;
+  if (d.type === 'tracks') { tracks = Array.isArray(d.list) ? d.list : []; drawMusicSel(); }
+});
+if (window.parent !== window) { document.body.classList.add('embedded'); toParent({type: 'ready'}); }
+if (location.hash === '#player') {
+  document.body.classList.add('playerwin');
+  const fit = () => { M.cell = Math.max(16, Math.floor(Math.min((window.innerWidth - 8) / M.cols, (window.innerHeight - 8) / M.rows))); };
+  view = 'player'; document.body.classList.add('pv', 'full'); fit();
+  window.addEventListener('storage', e => { if (e.key !== KEY || !e.newValue) return; try { M = JSON.parse(e.newValue); if (!M.fog) M.fog = blankFog(); fit(); drawDefs(); drawMap(); drawInit(); } catch (x) {} });
+  window.addEventListener('resize', () => { fit(); drawMap(); });
+  L.help = false;
+}
+drawPresets(); drawMaps();
+if (L.help) { $('#helpAgain').checked = true; setTimeout(() => $('#helpDlg').showModal(), 300); }
+drawDefs(); drawTools(); drawLib(); drawAll();
+}
+</script>
+</body>
+</html>
