@@ -81,6 +81,38 @@ body.full .mapwrap{display:block}
 .half{background:#7a4a19;border-color:#e0ab48}
 .eye{font-size:11px;background:#2f5fa8;border-radius:6px;padding:0 5px;margin-left:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- drawing editor ---------- */
+#drawDlg{width:min(900px,97vw);padding:14px 16px}
+#drawDlg h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dmode{display:inline-flex;gap:2px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:10px;padding:2px;font-family:Inter,system-ui,sans-serif;font-size:13px}
+.dmode button{border:0;background:transparent;min-height:30px;padding:3px 10px}
+.dmode button.on{background:var(--gold);color:#1a120a;font-weight:600}
+.dwrap{display:grid;grid-template-columns:150px minmax(0,1fr) 200px;gap:12px;align-items:start}
+.dtools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.dtools .sec{grid-column:1/-1;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.dtools button{display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11px;padding:4px 2px;min-height:48px}
+.dtools button svg{width:22px;height:22px}
+.dtools button.on{background:var(--gold);color:#1a120a;border-color:var(--gold)}
+.dcan{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:10px;overflow:hidden;background-color:#cfc6b6;background-image:linear-gradient(45deg,#b9af9d 25%,transparent 25%,transparent 75%,#b9af9d 75%),linear-gradient(45deg,#b9af9d 25%,transparent 25%,transparent 75%,#b9af9d 75%);background-size:20px 20px;background-position:0 0,10px 10px;touch-action:none}
+#dSvg{display:block;width:100%;height:100%;cursor:crosshair}
+#dSvg.sel{cursor:default}
+#dSvg [data-sid]{cursor:move}
+#dSvg .hdl{cursor:nwse-resize}
+#dSvg .rot{cursor:grab}
+.dprops{display:flex;flex-direction:column;gap:7px;font-size:13px}
+.dprops .lbl{margin:0}
+.dprops .prow{display:flex;align-items:center;gap:8px}
+.dprops input[type=color]{width:42px;height:32px;padding:2px;border-radius:7px;border:1px solid var(--line);background:#0f0b07}
+.dprops input[type=range]{flex:1;accent-color:var(--gold)}
+.dprops .btns{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.dprops .btns button{min-height:32px;padding:3px 6px;font-size:12px}
+.swatches{display:flex;flex-wrap:wrap;gap:4px}
+.swatches button{width:22px;height:22px;min-height:0;padding:0;border-radius:6px;border:1px solid rgba(0,0,0,.6)}
+.dprev{display:flex;gap:10px;align-items:center}
+.dprev svg{width:56px;height:56px;border-radius:8px;border:1px solid var(--line)}
+.dempty[hidden]{display:none}
+.dempty{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:#3a2e22;font-size:14px;text-align:center;padding:30px}
+@media(max-width:760px){.dwrap{grid-template-columns:1fr}.dtools{grid-template-columns:repeat(6,1fr)}}
 </style>
 </head>
 <body>
@@ -169,6 +201,9 @@ header h1{font-size:24px}
 .toolbar .grp:last-child{border-right:0}
 .tb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 6px;font-size:11px;min-height:50px;min-width:52px}
 .tb svg{width:22px;height:22px}
+#curTool.painting{border:1.5px solid #e0ab48;border-radius:9px;background:rgba(224,171,72,.16);padding:3px 8px}
+#curTool.painting b{color:#f3d08a}
+#curTool .stop{color:#c2b59b;font-size:11px}
 .tag{font-size:11px;color:var(--muted);margin-right:2px}
 .chk{display:flex;gap:6px;align-items:center;font-size:12px;padding:0 4px;cursor:pointer}
 .chk input{width:18px;height:18px;accent-color:var(--gold)}
@@ -217,6 +252,7 @@ textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
         <h2>Library</h2>
         <input id="libSearch" placeholder="Search items: bench, tree, door, lava..." aria-label="Search library">
         <button id="newBlockBtn">+ Custom block</button>
+        <button id="drawBlockBtn" title="Draw your own block with shapes">&#9998; Draw</button>
         <button id="libToggle">Hide</button>
       </div>
       <div class="cats" id="libCats"></div>
@@ -279,10 +315,11 @@ dialog h2{font-size:19px;margin-bottom:6px;color:var(--gold)}
       <div class="row2">
         <label><span class="lbl">Speed (ft)</span><input id="aSpd" type="number" value="30" step="5" min="0"></label>
         <label><span class="lbl">Level</span><input id="aLvl" type="number" min="0" max="30" placeholder="-"></label>
-        <label><span class="lbl">Size</span><select id="aSize"><option value="1">Medium</option><option value="2">Large</option><option value="3">Huge</option></select></label>
+        <label><span class="lbl">Size</span><select id="aSize"><option value="tiny">Tiny</option><option value="small">Small</option><option value="medium" selected>Medium</option><option value="large">Large</option><option value="huge">Huge</option><option value="garg">Gargantuan</option></select></label>
       </div>
       <span class="lbl">Picture (optional)</span>
       <input id="aPic" type="file" accept="image/*" style="font-size:13px;padding:5px">
+      <button id="aDraw" type="button" style="margin-top:4px">&#9998; Or draw a picture</button><span class="hint" id="aDrawTx"></span>
       <span class="lbl">Description (optional)</span>
       <textarea id="aDesc" maxlength="600" rows="2" placeholder="Looks, personality, tactics, loot..."></textarea>
       <button id="addBtn" style="margin-top:8px">+ Add to map</button>
@@ -327,8 +364,37 @@ dialog h2{font-size:19px;margin-bottom:6px;color:var(--gold)}
   </div>
   <span class="lbl">Picture (optional, PNG with see-through background looks best)</span>
   <input id="bPic" type="file" accept="image/*" style="font-size:13px;padding:5px">
+  <button id="bDraw" type="button" style="margin-top:6px;width:100%">&#9998; Or draw it yourself</button>
   <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><svg id="bPrev" viewBox="0 0 40 40" width="64" height="64" style="border-radius:8px;border:1px solid var(--line)"></svg><span class="hint">Preview on a floor square</span></div>
   <div class="drow"><button id="bCancel">Cancel</button><button id="bSave" class="green">Save block</button></div>
+</dialog>
+<dialog id="drawDlg">
+  <h2>Draw your own <span class="dmode" id="dMode"><button data-dm="block">Map block</button><button data-dm="token">Creature picture</button></span></h2>
+  <div class="dwrap">
+    <div class="dtools" id="dTools"></div>
+    <div class="dcan"><svg id="dSvg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg><div class="dempty" id="dEmpty">Pick a shape on the left, then drag here to draw it.<br>Or pick Pen and draw freehand.</div></div>
+    <div class="dprops">
+      <span class="lbl">Fill</span>
+      <div class="prow"><input type="color" id="dFill" value="#8a5a2b"><label class="chk" style="padding:0"><input type="checkbox" id="dNoFill"> No fill</label></div>
+      <div class="swatches" id="dSw"></div>
+      <span class="lbl">Outline</span>
+      <div class="prow"><input type="color" id="dStroke" value="#1a120a"><input type="range" id="dSw2" min="0" max="10" step=".5" value="2" title="Outline thickness"><span id="dSwTx">2</span></div>
+      <span class="lbl">Rotate</span>
+      <div class="prow"><input type="range" id="dRot" min="0" max="359" value="0"><span id="dRotTx">0°</span></div>
+      <div class="btns">
+        <button id="dRot90">Turn 90°</button><button id="dFlip">Flip</button>
+        <button id="dDup">Duplicate</button><button id="dDel">Delete</button>
+        <button id="dFront">To front</button><button id="dBack">To back</button>
+      </div>
+      <span class="lbl">Background</span>
+      <div class="prow"><input type="color" id="dBg" value="#5b4a38"><label class="chk" style="padding:0"><input type="checkbox" id="dBgOn"> Fill background</label></div>
+      <label class="chk" style="padding:0"><input type="checkbox" id="dSnap" checked> Snap to grid</label>
+      <div class="btns"><button id="dUndo">Undo</button><button id="dClear">Clear all</button></div>
+      <div class="dprev"><svg id="dPrev" viewBox="0 0 40 40"></svg><span class="hint" id="dPrevTx">How it looks on the map</span></div>
+    </div>
+  </div>
+  <div class="hint" style="margin-top:8px">Click a shape to select it. Drag it to move, drag the white corner to resize, drag the gold dot to rotate (hold Shift for 15° steps). <kbd>Delete</kbd> removes it, arrow keys nudge it, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</div>
+  <div class="drow"><button id="dCancel">Cancel</button><button id="dUse" class="green">Use this</button></div>
 </dialog>
 <dialog id="newDlg">
   <h2>New blank map</h2>
@@ -350,25 +416,27 @@ dialog h2{font-size:19px;margin-bottom:6px;color:var(--gold)}
 </dialog>
 <dialog id="helpDlg" style="width:min(560px,94vw)">
   <h2>Quick help</h2>
-  <p class="hint" style="font-size:14px">DnD Table v1.0</p>
+  <p class="hint" style="font-size:14px">DnD Table v1.3</p>
   <div class="helpgrid">
     <b>Move</b><span>Drag a creature. Gold squares show where it can go, with the cost in feet. Turn lock lets only the active creature move.</span>
     <b>Ruler</b><span>Drag between two squares to measure the distance in feet.</span>
-    <b>Library</b><span>Pick an item, then click or drag on the map. Use Box or Circle to paint big areas. Click the star to save a favorite.</span>
+    <b>Library</b><span>Pick an item, then click or drag on the map. Use Box or Circle to paint big areas. The gold "Painting" note shows what you are painting; Esc stops. Click the star to save a favorite.</span>
     <b>Rotate</b><span>Turns doors, benches and chairs. Shortcut <kbd>R</kbd>.</span>
     <b>Delete / Erase</b><span>Delete removes furniture and creatures. Erase wipes squares to nothing.</span>
     <b>Fog</b><span>Hide areas from players, then Reveal them as the party explores. Fog all covers the whole map.</span>
     <b>Hidden</b><span>In a creature's panel, tick Hidden from players to keep it secret until it attacks.</span>
     <b>Screens</b><span>DM screen shows everything. Player screen hides secret creatures and fog, and hides enemy HP numbers.</span>
     <b>Full screen</b><span>Shows only the map, sized to fit. Good for a TV. Exit with the button or <kbd>Esc</kbd>.</span>
+    <b>Sizes</b><span>Tiny to Gargantuan, in Add creature or a creature's panel. Up to 4 Tiny creatures share one square.</span>
+    <b>Draw</b><span>The &#9998; Draw buttons open a drawing board: shapes, pen, colors, drag, resize and rotate. Use it as a map block or a creature picture.</span>
     <b>Presets</b><span>Set up a creature, then Save as preset in its panel. Add any number of copies later from Add creature.</span>
     <b>Saved maps</b><span>Save the current map by name and load it again next session.</span>
     <b>Turn numbers</b><span>The number on the left of each row is its place in the turn order. Type each creature's initiative in its panel and the list sorts itself.</span>
-    <b>Groups</b><span>Shift-click several creatures, or drag a box on empty floor, to damage, heal (or Half for saves), or add effects to all of them at once.</span>
+    <b>Groups</b><span>Pick the Select tool (<kbd>S</kbd>), then drag a box or click creatures one by one. Shift-click also works with Move. Then damage, heal (or Half for saves), or add effects to all of them at once.</span>
     <b>Scene</b><span>Set the light level (Day, Dusk, Night, Pitch black). Torches, lanterns and fires light the area around them. Weather plays on the player screen.</span>
     <b>Backup</b><span>Save backup file keeps every map, preset and custom block in one file. Load it on any computer.</span>
     <b>Turns</b><span>Next turn moves to the next creature. Drag the ⋮⋮ handle to reorder. Effects with rounds count down automatically.</span>
-    <b>Shortcuts</b><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>N</kbd> next turn, <kbd>M</kbd> move, <kbd>L</kbd> ruler, <kbd>H</kbd> square labels on or off, <kbd>Delete</kbd> removes the selected creature, <kbd>Esc</kbd> back to Move.</span>
+    <b>Shortcuts</b><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> undo, <kbd>N</kbd> next turn, <kbd>M</kbd> move, <kbd>S</kbd> select, <kbd>L</kbd> ruler, <kbd>H</kbd> square labels on or off, <kbd>Delete</kbd> removes the selected creature, <kbd>Esc</kbd> back to Move.</span>
   </div>
   <div class="drow"><label class="chk" style="margin-right:auto"><input type="checkbox" id="helpAgain"> Show at start</label><button id="helpClose" class="green">Got it</button></div>
 </dialog>
@@ -382,6 +450,10 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const KEY = 'dnd-battlemap-draft-v2';
 const safeImg = d => typeof d === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(d) ? d : '';
 const safeCol = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#6b4a8a';
+/* creature sizes: footprint in squares and how big the token looks */
+const SIZES = {tiny: {n: 'Tiny', fp: 1, sc: .5, ft: '2.5 ft'}, small: {n: 'Small', fp: 1, sc: .75, ft: '5 ft'}, medium: {n: 'Medium', fp: 1, sc: 1, ft: '5 ft'}, large: {n: 'Large', fp: 2, sc: 1, ft: '10 ft'}, huge: {n: 'Huge', fp: 3, sc: 1, ft: '15 ft'}, garg: {n: 'Gargantuan', fp: 4, sc: 1, ft: '20 ft'}};
+const szKey = t => SIZES[t.sz] ? t.sz : ({1: 'medium', 2: 'large', 3: 'huge', 4: 'garg'}[t.size || 1] || 'medium');
+const sizeOpts = k => Object.entries(SIZES).map(([v, o]) => `<option value="${v}" ${v === k ? 'selected' : ''}>${o.n} (${o.ft})</option>`).join('');
 
 /* ================= LIBRARY: ground (20) ================= */
 // [key, name, movement: ''|'diff'|'block', pattern svg (inside <pattern>), w, h]
@@ -888,7 +960,9 @@ function drawTools() {
   const delI = '<svg viewBox="0 0 24 24"><path d="M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 13H7z" fill="#ff9d8a"/></svg>';
   const eraI = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="#16110c" stroke="#c2b59b" stroke-dasharray="3 2"/></svg>';
   const rulI = '<svg viewBox="0 0 24 24"><path d="M2 16L16 2l6 6L8 22z" fill="#e0ab48"/><path d="M6 12l2 2M9 9l2 2M12 6l2 2" stroke="#1a120a" stroke-width="1.5"/></svg>';
-  $('#modeGrp').innerHTML = `<button class="tb ${tool === 'move' ? 'on' : ''}" data-tool="move">${moveI}Move</button>
+  const selI = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="#7fc8ff" stroke-width="2" stroke-dasharray="4 3"/><circle cx="9" cy="10" r="2.6" fill="#7fc8ff"/><circle cx="15.5" cy="14.5" r="2.6" fill="#7fc8ff"/></svg>';
+  $('#modeGrp').innerHTML = `<button class="tb ${tool === 'move' ? 'on' : ''}" data-tool="move" title="Move creatures (M)">${moveI}Move</button>
+    <button class="tb dmonly ${tool === 'select' ? 'on' : ''}" data-tool="select" title="Select several creatures: drag a box or click them one by one (S)">${selI}Select</button>
     <button class="tb ${tool === 'ruler' ? 'on' : ''}" data-tool="ruler" title="Measure distance (L)">${rulI}Ruler</button>
     <button class="tb dmonly ${tool === 'remove' ? 'on' : ''}" data-tool="remove" title="Removes items and creatures. Ground goes back to plain floor.">${delI}Delete</button>
     <button class="tb dmonly ${tool === 'empty' ? 'on' : ''}" data-tool="empty" title="Removes everything, leaving empty space">${eraI}Erase</button>`;
@@ -910,8 +984,9 @@ function drawTools() {
     <button class="tb ${tool === 'unfog' ? 'on' : ''}" data-tool="unfog" title="Remove fog as players explore">${revI}Reveal</button>
     <button class="tb" data-fogall="1" title="Cover the whole map">${fogI}Fog all</button>
     <button class="tb" data-fogclear="1" title="Remove all fog">${revI}Clear</button>`;
-  const painting = !['move', 'remove', 'empty', 'ruler', 'fog', 'unfog'].includes(tool);
-  $('#curTool').innerHTML = painting ? `${swatch(tool)}<span>Painting:<br><b>${esc(itemName(tool))}</b></span>` : `<span style="color:var(--muted)">${{move: 'Drag creatures to move them.', remove: 'Click or drag to delete items.', empty: 'Click or drag to erase squares.', ruler: 'Drag on the map to measure.', fog: 'Paint fog over areas players have not seen.', unfog: 'Paint to reveal fogged areas.'}[tool]}</span>`;
+  const painting = !['move', 'select', 'remove', 'empty', 'ruler', 'fog', 'unfog'].includes(tool);
+  $('#curTool').classList.toggle('painting', painting || ['remove', 'empty', 'fog', 'unfog'].includes(tool));
+  $('#curTool').innerHTML = painting ? `${swatch(tool)}<span>Painting:<br><b>${esc(itemName(tool))}</b><br><span class="stop">Esc to stop</span></span>` : `<span style="color:var(--muted)">${{move: 'Drag creatures to move them.', select: 'Drag a box or click creatures to select them.', remove: 'Click or drag to delete items.', empty: 'Click or drag to erase squares.', ruler: 'Drag on the map to measure.', fog: 'Paint fog over areas players have not seen.', unfog: 'Paint to reveal fogged areas.'}[tool]}${['remove', 'empty', 'fog', 'unfog'].includes(tool) ? '<br><span class="stop">Esc to stop</span>' : ''}</span>`;
   $('#map').style.cursor = tool === 'move' ? '' : tool === 'remove' ? 'not-allowed' : 'crosshair';
   if (tool !== 'ruler' && ruler) { ruler = null; drawMap(); }
 }
@@ -948,7 +1023,9 @@ $('#fogGrp').addEventListener('click', e => {
 });
 $('#shapes').addEventListener('click', e => {
   const b = e.target.closest('[data-brush]'); if (!b) return;
-  brush = b.dataset.brush; if (tool === 'move') tool = 'floor'; drawTools(); drawLib();
+  brush = b.dataset.brush; drawTools(); drawLib();
+  const name = {square: 'Square', box: 'Box', circle: 'Circle'}[brush];
+  if (['move', 'select', 'ruler'].includes(tool)) { toast(`${name} brush picked. Now pick a block from the library to paint with it. To select creatures, use Select.`); return; }
   if (brush !== 'square') toast(brush === 'box' ? 'Drag on the map to draw a box.' : 'Click the center, then drag outward.');
 });
 $('#shapes').addEventListener('change', e => { if (e.target.id === 'outlineChk') outline = e.target.checked; });
@@ -1070,9 +1147,14 @@ function drawMap() {
       <rect width="${W}" height="${H}" fill="#04060c" opacity="${op}" mask="url(#darkMask)"/>${glow}`;
   }
   const a = active();
+  const share = {};
+  for (const t of M.tokens) if (SIZES[szKey(t)].sc < 1 && !(pv() && !seen(t))) (share[t.r + ',' + t.c] = share[t.r + ',' + t.c] || []).push(t.id);
   for (const t of [...order()].reverse()) {
     if (pv() && !seen(t)) continue;
-    const z = s * (t.size || 1), cx = t.c * s + z / 2, cy = t.r * s + z / 2, rad = z * .4, dead = t.hp <= 0;
+    const z = s * (t.size || 1); let cx = t.c * s + z / 2, cy = t.r * s + z / 2, rad = z * .4 * SIZES[szKey(t)].sc;
+    const mates = share[t.r + ',' + t.c] || [];
+    if (mates.length > 1) { const i = mates.indexOf(t.id) % 4; cx += (i % 2 ? .25 : -.25) * s; cy += (i > 1 ? .25 : -.25) * s; rad = Math.min(rad, s * .2); }
+    const dead = t.hp <= 0;
     const pct = Math.max(0, t.hp / t.max), hc = pct > .5 ? '#5fbf6a' : pct > .25 ? '#e0ab48' : '#d9483b';
     const ini = esc(t.name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase());
     const img = safeImg(t.img);
@@ -1176,6 +1258,7 @@ function drawSel() {
     </div>
     <div class="stats" style="grid-template-columns:1fr 3fr">
       <label><span class="lbl">Level</span><input data-f="lvl" type="number" min="0" max="30" value="${t.lvl || ''}" placeholder="-"></label>
+      <label><span class="lbl">Size</span><select data-f="sz">${sizeOpts(szKey(t))}</select></label>
     </div>
     <label class="chk" style="margin-top:8px;padding:0"><input type="checkbox" id="lightChk" ${t.light ? 'checked' : ''}> Carries a light (torch: 20 ft bright, 20 ft dim)</label>
     <div class="row2"><label><span class="lbl">Type / class</span><select data-f="type">${typeOpts(t.type)}</select></label>
@@ -1192,7 +1275,8 @@ function drawSel() {
       <div class="hint">Rounds count down at the start of this creature's turn. Your effects are saved to the list for next time.</div>
     </details>
     <span class="lbl" style="margin-top:10px">Picture</span>
-    <div class="row2"><button id="picUp">Upload picture</button><button id="picRm" ${t.img ? '' : 'disabled'}>Use icon instead</button></div>
+    <div class="row2"><button id="picUp">Upload picture</button><button id="picDraw">&#9998; Draw picture</button></div>
+    <button id="picRm" ${t.img ? '' : 'disabled'} style="margin-top:6px;width:100%">Use icon instead</button>
     <input id="picFile" type="file" accept="image/*" hidden>
     ${(M.portraits || []).length ? `<div class="pics">${M.portraits.map(p => `<button data-pic="${esc(p.id)}" title="Use this picture"><img src="${safeImg(p.d)}" alt=""></button>`).join('')}</div>` : ''}
     <div class="row2" style="margin-top:10px"><button id="preSave">Save as preset</button><button data-del="1" style="border-color:#b54a3a;color:#ffb3a6">Remove from map</button></div>`;
@@ -1256,12 +1340,13 @@ $('#selCard').addEventListener('click', async e => {
     t.conds = t.conds.filter(c => c.n !== n); t.conds.push({n, r: parseInt($('#ceRds').value) || null}); drawAll(); toast(`${n} added and saved to your effects.`);
   }
   else if (b.id === 'picUp') $('#picFile').click();
+  else if (b.id === 'picDraw') openDraw('token', 'sel');
   else if (b.id === 'picRm') { snap(); t.img = ''; drawAll(); }
   else if (b.dataset.pic) { const p = M.portraits.find(x => x.id === b.dataset.pic); if (p) { snap(); t.img = safeImg(p.d); drawAll(); } }
   else if (b.id === 'preSave') {
     const name = t.name.replace(/\s+\d+$/, '');
     L.presets = L.presets.filter(p => p.name !== name);
-    L.presets.push({name, type: t.type, side: t.side, hp: t.max, ac: t.ac, init: t.init, spd: t.spd, size: t.size || 1, img: safeImg(t.img), desc: t.desc || '', descPub: !!t.descPub, lvl: t.lvl || 0, ib: t.ib || 0, light: !!t.light});
+    L.presets.push({name, type: t.type, side: t.side, hp: t.max, ac: t.ac, init: t.init, spd: t.spd, size: t.size || 1, sz: szKey(t), img: safeImg(t.img), desc: t.desc || '', descPub: !!t.descPub, lvl: t.lvl || 0, ib: t.ib || 0, light: !!t.light});
     L.presets.sort((x, y) => x.name.localeCompare(y.name)); saveL(); drawPresets(); toast(`${name} saved as a preset. Add copies from Add creature.`);
   }
   else if (b.dataset.del) { snap(); M.tokens = M.tokens.filter(x => x.id !== t.id); selId = null; drawAll(); }
@@ -1281,6 +1366,11 @@ $('#selCard').addEventListener('change', async e => {
   const f = e.target.dataset.f; if (!f) return;
   if (f === 'type' || f === 'side') { snap(); t[f] = e.target.value; drawAll(); return; }
   if (f === 'lvl') { snap(); t.lvl = parseInt(e.target.value) || 0; drawAll(); return; }
+  if (f === 'sz') {
+    const k = SIZES[e.target.value] ? e.target.value : 'medium'; snap(); t.sz = k; t.size = SIZES[k].fp;
+    t.r = Math.max(0, Math.min(M.rows - t.size, t.r)); t.c = Math.max(0, Math.min(M.cols - t.size, t.c));
+    drawAll(); toast(`${t.name} is now ${SIZES[k].n} (${SIZES[k].ft} space)${k === 'tiny' ? '. Up to 4 Tiny creatures can share a square.' : '.'}`); return;
+  }
   const v = parseInt(e.target.value); if (isNaN(v)) return;
   snap(); t[f] = v;
   if (f === 'max') { t.max = Math.max(1, v); t.hp = Math.min(t.hp, t.max); }
@@ -1333,6 +1423,12 @@ function paint(e) {
 }
 svg.addEventListener('pointerdown', e => {
   if (tool === 'ruler') { const p0 = cellAt(e); ruler = {a: p0, b: p0, live: true}; svg.setPointerCapture(e.pointerId); drawMap(); return; }
+  if (tool === 'select') {
+    if (pv()) return;
+    const sg = e.target.closest('[data-tok]');
+    if (sg) { pick(sg.dataset.tok, true); drawAll(); return; }
+    const p0 = cellAt(e); boxSel = {a: p0, b: p0, add: e.shiftKey || e.ctrlKey || e.metaKey}; svg.setPointerCapture(e.pointerId); return;
+  }
   if (tool !== 'move') {
     svg.setPointerCapture(e.pointerId); snap();
     if (brush === 'square') { painting = true; paint(e); return; }
@@ -1433,6 +1529,7 @@ document.addEventListener('keydown', e => {
   else if (e.key.toLowerCase() === 'm') { tool = 'move'; drawTools(); drawLib(); }
   else if (e.key.toLowerCase() === 'h') toggleInfo();
   else if (e.key.toLowerCase() === 'l') { tool = 'ruler'; drawTools(); drawLib(); }
+  else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !pv()) { tool = 'select'; drawTools(); drawLib(); toast('Select: drag a box or click creatures one by one.'); }
 });
 function resize(cols, rows) {
   const g = [], o = [];
@@ -1454,10 +1551,12 @@ $('#aType').innerHTML = typeOpts('monster');
 $('#aType').addEventListener('change', () => { $('#aType').dataset.touched = 1; });
 $('#aName').addEventListener('input', e => { if (!$('#aType').dataset.touched) $('#aType').value = guessType(e.target.value); });
 $('#addBtn').onclick = async () => {
-  const name = $('#aName').value.trim() || 'Creature', size = +$('#aSize').value;
+  const name = $('#aName').value.trim() || 'Creature', sz = SIZES[$('#aSize').value] ? $('#aSize').value : 'medium', size = SIZES[sz].fp;
   let img = '';
   const f = $('#aPic').files[0];
   if (f) { try { img = await readImage(f, 128, true); M.portraits = M.portraits || []; M.portraits.push({id: uid(), d: img}); } catch (x) { toast('Could not read that picture.'); } }
+  else if (pendingAddImg) img = pendingAddImg;
+  pendingAddImg = ''; $('#aDrawTx').textContent = '';
   let spot = null;
   const cr = Math.floor(M.rows / 2), cc = Math.floor(M.cols / 2);
   for (let d = 0; d < Math.max(M.rows, M.cols) && !spot; d++)
@@ -1466,7 +1565,7 @@ $('#addBtn').onclick = async () => {
   if (!spot) spot = {r: 0, c: 0};
   const hp = Math.max(1, parseInt($('#aHp').value) || 10);
   snap();
-  const t = {id: uid(), name, type: $('#aType').value, side: $('#aSide').value, hp, max: hp, ac: parseInt($('#aAc').value) || 10, init: parseInt($('#aInit').value) || 0, spd: parseInt($('#aSpd').value) || 30, r: spot.r, c: spot.c, size, conds: [], img, desc: $('#aDesc').value.trim(), descPub: false, lvl: parseInt($('#aLvl').value) || 0, ib: 0};
+  const t = {id: uid(), name, type: $('#aType').value, side: $('#aSide').value, hp, max: hp, ac: parseInt($('#aAc').value) || 10, init: parseInt($('#aInit').value) || 0, spd: parseInt($('#aSpd').value) || 30, r: spot.r, c: spot.c, size, sz, conds: [], img, desc: $('#aDesc').value.trim(), descPub: false, lvl: parseInt($('#aLvl').value) || 0, ib: 0};
   M.tokens.push(t); selId = t.id; $('#aName').value = ''; $('#aPic').value = ''; $('#aDesc').value = ''; $('#aLvl').value = ''; delete $('#aType').dataset.touched;
   drawAll(); toast(`${name} added`);
 };
@@ -1476,7 +1575,7 @@ function drawGroup(el) {
   const ts = multi.map(tok);
   el.innerHTML = `<h2>${ts.length} creatures selected</h2>
     <div class="grp-list">${ts.map(t => `<span style="border-color:${SIDE[t.side]}">${esc(t.name)} ${t.hp}/${t.max}</span>`).join('')}</div>
-    <div class="hint" style="margin-top:0">Shift-click tokens or names to add or remove. Drag a box on empty floor to select an area.</div>
+    <div class="hint" style="margin-top:0">With the Select tool (S), click creatures to add or remove them, or drag a box. Shift-click works with Move too.</div>
     <span class="lbl">Damage or healing</span>
     <div class="hpctl" style="grid-template-columns:1fr auto auto auto"><input id="gAmt" type="number" min="0" value="10" aria-label="Amount">
       <button class="dmg" data-g="dmg">Damage</button><button class="half" data-g="half" title="For creatures that made their saving throw">Half</button><button class="heal" data-g="heal">Heal</button></div>
@@ -1600,7 +1699,7 @@ $('#preBox').addEventListener('click', e => {
     const same = M.tokens.filter(t => t.name === p.name || t.name.startsWith(p.name + ' ')).length;
     for (let i = 0; i < qty; i++) {
       const spot = freeSpot(), n = qty > 1 || same ? `${p.name} ${same + i + 1}` : p.name;
-      M.tokens.push({id: uid(), name: n, type: p.type, side: p.side, hp: p.hp, max: p.hp, ac: p.ac, init: p.init, spd: p.spd, size: p.size, r: spot.r, c: spot.c, conds: [], img: safeImg(p.img), desc: p.desc || '', descPub: !!p.descPub, lvl: p.lvl || 0, ib: p.ib || 0, light: !!p.light});
+      M.tokens.push({id: uid(), name: n, type: p.type, side: p.side, hp: p.hp, max: p.hp, ac: p.ac, init: p.init, spd: p.spd, size: p.size, sz: p.sz, r: spot.r, c: spot.c, conds: [], img: safeImg(p.img), desc: p.desc || '', descPub: !!p.descPub, lvl: p.lvl || 0, ib: p.ib || 0, light: !!p.light});
     }
     drawAll(); toast(`Added ${qty} ${p.name}${qty > 1 ? 's' : ''}.`);
   }
@@ -1725,6 +1824,201 @@ if (location.hash === '#player') {
 drawPresets(); drawMaps();
 if (L.help) { $('#helpAgain').checked = true; setTimeout(() => $('#helpDlg').showModal(), 300); }
 drawDefs(); drawTools(); drawLib(); drawAll();
+
+/* ================= drawing editor (make your own block or creature picture) ================= */
+const D = {shapes: [], sel: null, tool: 'rect', mode: 'block', target: null, hist: [], act: null, bg: false, bgc: '#5b4a38', cur: {fill: '#8a5a2b', noFill: false, stroke: '#1a120a', sw: 2}};
+let pendingAddImg = '';
+const DTOOLS = {
+  select: ['Select', '<path d="M6 3l13 8-6 1.6-3.2 6.4z" fill="currentColor"/>'],
+  pen: ['Pen', '<path d="M4 20l3.5-1L19 7.5 16.5 5 5 16.5z" fill="currentColor"/><path d="M15.5 6l2.5 2.5" stroke="#1a120a" stroke-width="1.2"/>'],
+  rect: ['Square', '<rect x="4" y="5" width="16" height="14" rx="1" fill="currentColor"/>'],
+  ellipse: ['Circle', '<circle cx="12" cy="12" r="8.5" fill="currentColor"/>'],
+  tri: ['Triangle', '<path d="M12 3.5l8.5 16h-17z" fill="currentColor"/>'],
+  diamond: ['Diamond', '<path d="M12 2.5l8 9.5-8 9.5-8-9.5z" fill="currentColor"/>'],
+  hex: ['Hexagon', '<path d="M7.5 4h9l4.5 8-4.5 8h-9L3 12z" fill="currentColor"/>'],
+  star: ['Star', '<path d="M12 2.5l2.8 6.2 6.7.6-5.1 4.4 1.6 6.6L12 16.8l-6 3.5 1.6-6.6-5.1-4.4 6.7-.6z" fill="currentColor"/>'],
+  half: ['Half circle', '<path d="M3 17a9 9 0 0 1 18 0z" fill="currentColor"/>'],
+  line: ['Line', '<path d="M4 19L20 5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'],
+  arrow: ['Arrow', '<path d="M4 18L15.5 8.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M20.5 4.5l-2.2 8.2-6-6z" fill="currentColor"/>']
+};
+const DCOLS = ['#1a120a', '#f3ead8', '#8a5a2b', '#5b7a3a', '#2f6f73', '#3d5a80', '#8e2b2b', '#e0ab48', '#7d858c', '#6b4a8a', '#c97b2a', '#2b6b3a'];
+const isLine = o => o.k === 'line' || o.k === 'arrow' || o.k === 'pen';
+const r2 = n => Math.round(n * 100) / 100;
+const dPoly = pts => `<polygon points="${pts.map(p => r2(p[0]) + ',' + r2(p[1])).join(' ')}"`;
+function dShape(o, hit) {
+  const w = o.w / 2, h = o.h / 2, fill = safeCol(o.fill), st = safeCol(o.stroke), sw = Math.max(0, +o.sw || 0);
+  const paint = isLine(o) ? `fill="none" stroke="${fill}" stroke-width="${Math.max(sw, 1)}" stroke-linecap="round" stroke-linejoin="round"` : `fill="${o.noFill ? 'none' : fill}" stroke="${sw > 0 ? st : 'none'}" stroke-width="${sw}" stroke-linejoin="round"`;
+  let g = '';
+  if (o.k === 'rect') g = `<rect x="${-w}" y="${-h}" width="${o.w}" height="${o.h}" ${paint}/>`;
+  else if (o.k === 'ellipse') g = `<ellipse rx="${w}" ry="${h}" ${paint}/>`;
+  else if (o.k === 'tri') g = `${dPoly([[0, -h], [w, h], [-w, h]])} ${paint}/>`;
+  else if (o.k === 'diamond') g = `${dPoly([[0, -h], [w, 0], [0, h], [-w, 0]])} ${paint}/>`;
+  else if (o.k === 'hex') g = `${dPoly([0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * Math.PI / 3) * w, Math.sin(i * Math.PI / 3) * h]))} ${paint}/>`;
+  else if (o.k === 'star') g = `${dPoly([...Array(10)].map((_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? .42 : 1; return [Math.cos(a) * w * k, Math.sin(a) * h * k]; }))} ${paint}/>`;
+  else if (o.k === 'half') g = `<path d="M${-w} ${h}A${w} ${o.h} 0 0 1 ${w} ${h}Z" ${paint}/>`;
+  else if (o.k === 'line') g = `<line x1="${-w}" y1="0" x2="${w}" y2="0" ${paint}/>`;
+  else if (o.k === 'arrow') { const hd = Math.min(o.w * .4, 3 + Math.max(sw, 1) * 1.6); g = `<line x1="${-w}" y1="0" x2="${w - hd * .8}" y2="0" ${paint}/>${dPoly([[w, 0], [w - hd, -hd * .65], [w - hd, hd * .65]])} fill="${fill}"/>`; }
+  else if (o.k === 'pen') g = `<g transform="scale(${r2(o.w / o.w0)} ${r2(o.h / o.h0)})"><polyline points="${o.pts.map(p => r2(p[0]) + ',' + r2(p[1])).join(' ')}" ${paint} vector-effect="non-scaling-stroke"/></g>`;
+  if (hit && isLine(o)) g += o.k === 'pen' ? `<rect x="${-w}" y="${-h}" width="${o.w}" height="${o.h}" fill="transparent"/>` : `<line x1="${-w}" y1="0" x2="${w}" y2="0" stroke="transparent" stroke-width="7"/>`;
+  return `<g transform="translate(${r2(o.x)} ${r2(o.y)}) rotate(${r2(o.rot)}) scale(${o.fx ? -1 : 1} 1)"${hit ? ` data-sid="${o.id}"` : ''}>${g}</g>`;
+}
+const dBody = () => (D.bg ? `<rect width="100" height="100" fill="${safeCol(D.bgc)}"/>` : '') + D.shapes.map(o => dShape(o)).join('');
+const dSvgStr = size => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${size}" height="${size}">${dBody()}</svg>`;
+function dPng(size) {
+  return new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(im, 0, 0, size, size); res(c.toDataURL('image/png')); };
+    im.onerror = rej; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(dSvgStr(size));
+  });
+}
+function dDraw() {
+  let h = '';
+  if ($('#dSnap').checked) { h += '<g stroke="rgba(0,0,0,.13)" stroke-width=".3">'; for (let i = 10; i < 100; i += 10) h += `<line x1="${i}" y1="0" x2="${i}" y2="100"/><line x1="0" y1="${i}" x2="100" y2="${i}"/>`; h += '</g>'; }
+  if (D.bg) h += `<rect width="100" height="100" fill="${safeCol(D.bgc)}"/>`;
+  h += D.shapes.map(o => dShape(o, true)).join('');
+  if (D.act && D.act.kind === 'pen' && D.act.pts.length > 1) h += `<polyline points="${D.act.pts.map(p => r2(p[0]) + ',' + r2(p[1])).join(' ')}" fill="none" stroke="${safeCol(D.cur.fill)}" stroke-width="${Math.max(D.cur.sw, 1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if (D.mode === 'token') h += '<path d="M0 0H100V100H0ZM50 2a48 48 0 1 0 0.01 0Z" fill="rgba(20,15,10,.35)" fill-rule="evenodd" pointer-events="none"/><circle cx="50" cy="50" r="48" fill="none" stroke="#e0ab48" stroke-width=".6" stroke-dasharray="2 1.5" pointer-events="none"/>';
+  const o = D.sel;
+  if (o) {
+    const w = o.w / 2, hh = Math.max(o.h / 2, 2.5);
+    h += `<g transform="translate(${r2(o.x)} ${r2(o.y)}) rotate(${r2(o.rot)})">
+      <rect x="${-w - 1.5}" y="${-hh - 1.5}" width="${o.w + 3}" height="${hh * 2 + 3}" fill="none" stroke="#2d7fff" stroke-width=".5" stroke-dasharray="2 1.5" pointer-events="none"/>
+      <line x1="0" y1="${-hh - 1.5}" x2="0" y2="${-hh - 8}" stroke="#2d7fff" stroke-width=".5" pointer-events="none"/>
+      <circle data-h="rot" class="rot" cx="0" cy="${-hh - 8}" r="2.6" fill="#e0ab48" stroke="#1a120a" stroke-width=".6"/>
+      <rect data-h="size" class="hdl" x="${w - .5}" y="${hh - .5}" width="4" height="4" fill="#fff" stroke="#2d7fff" stroke-width=".7"/></g>`;
+  }
+  $('#dSvg').innerHTML = h;
+  $('#dSvg').classList.toggle('sel', D.tool === 'select');
+  $('#dEmpty').hidden = D.shapes.length > 0 || D.bg || !!D.act;
+  dPrev();
+}
+function dPrev() {
+  const inner = `<svg x="0" y="0" width="40" height="40" viewBox="0 0 100 100">${dBody()}</svg>`;
+  $('#dPrev').innerHTML = D.mode === 'token'
+    ? `<rect width="40" height="40" fill="#6b4f33"/><defs><clipPath id="dpc"><circle cx="20" cy="20" r="16"/></clipPath></defs><circle cx="20" cy="20" r="16" fill="#1c1510"/><g clip-path="url(#dpc)"><svg x="4" y="4" width="32" height="32" viewBox="0 0 100 100">${dBody()}</svg></g><circle cx="20" cy="20" r="16" fill="none" stroke="#5fbf6a" stroke-width="2.4"/>`
+    : `<rect width="40" height="40" fill="#6b4f33"/><path d="M0 13.3h40M0 26.6h40" stroke="rgba(0,0,0,.25)"/>${inner}`;
+  $('#dPrevTx').textContent = D.mode === 'token' ? 'How the creature looks on the map' : 'How the block looks on a floor square';
+  $('#dUse').textContent = D.mode === 'token' ? (D.target === 'sel' && tok(selId) ? `Use as ${tok(selId).name}'s picture` : 'Use as creature picture') : 'Use as map block';
+}
+function dTools() {
+  const b = k => `<button data-dt="${k}" class="${D.tool === k ? 'on' : ''}" title="${DTOOLS[k][0]}"><svg viewBox="0 0 24 24">${DTOOLS[k][1]}</svg>${DTOOLS[k][0]}</button>`;
+  $('#dTools').innerHTML = `<span class="sec">Tools</span>${b('select')}${b('pen')}<span class="sec">Shapes</span>${Object.keys(DTOOLS).slice(2).map(b).join('')}`;
+  $('#dMode').querySelectorAll('[data-dm]').forEach(x => x.classList.toggle('on', x.dataset.dm === D.mode));
+}
+function dSync() {
+  const o = D.sel || D.cur;
+  $('#dFill').value = safeCol(o.fill); $('#dNoFill').checked = !!o.noFill; $('#dStroke').value = safeCol(o.stroke);
+  $('#dSw2').value = o.sw; $('#dSwTx').textContent = o.sw;
+  const rot = D.sel ? Math.round(D.sel.rot) : 0; $('#dRot').value = rot; $('#dRotTx').textContent = rot + '°';
+  $('#dRot').disabled = !D.sel; ['#dRot90', '#dFlip', '#dDup', '#dDel', '#dFront', '#dBack'].forEach(s => $(s).disabled = !D.sel);
+  $('#dBgOn').checked = D.bg; $('#dBg').value = safeCol(D.bgc); $('#dUndo').disabled = !D.hist.length;
+}
+const dHist = () => { D.hist.push(JSON.stringify({s: D.shapes, bg: D.bg, bgc: D.bgc, sel: D.sel && D.sel.id})); if (D.hist.length > 60) D.hist.shift(); };
+function dUndo() { const x = D.hist.pop(); if (!x) return; const d = JSON.parse(x); D.shapes = d.s; D.bg = d.bg; D.bgc = d.bgc; D.sel = D.shapes.find(o => o.id === d.sel) || null; dDraw(); dSync(); }
+function openDraw(mode, target) {
+  D.mode = mode; D.target = target || null; D.tool = D.shapes.length ? 'select' : 'rect';
+  dTools(); dDraw(); dSync(); $('#drawDlg').showModal();
+}
+const dPt = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('#dSvg').getScreenCTM().inverse()); return {x: p.x, y: p.y}; };
+const dSn = v => $('#dSnap').checked ? Math.round(v / 2.5) * 2.5 : v;
+$('#dSvg').addEventListener('pointerdown', e => {
+  e.preventDefault(); const p = dPt(e), svg = $('#dSvg');
+  const hd = e.target.closest('[data-h]');
+  if (hd && D.sel) { dHist(); D.act = {kind: hd.dataset.h, o: D.sel, ar: D.sel.w / Math.max(D.sel.h, .01)}; svg.setPointerCapture(e.pointerId); return; }
+  if (D.tool === 'select') {
+    const g = e.target.closest('[data-sid]');
+    D.sel = g ? D.shapes.find(o => o.id === g.dataset.sid) : null;
+    if (D.sel) { dHist(); D.act = {kind: 'move', o: D.sel, dx: p.x - D.sel.x, dy: p.y - D.sel.y}; svg.setPointerCapture(e.pointerId); }
+    dDraw(); dSync(); return;
+  }
+  dHist(); svg.setPointerCapture(e.pointerId);
+  if (D.tool === 'pen') { D.sel = null; D.act = {kind: 'pen', pts: [[p.x, p.y]]}; return; }
+  const c = D.cur, o = {id: uid(), k: D.tool, x: dSn(p.x), y: dSn(p.y), w: 0, h: 0, rot: 0, fx: false, fill: c.fill, noFill: c.noFill, stroke: c.stroke, sw: D.tool === 'line' || D.tool === 'arrow' ? Math.max(c.sw, 2) : c.sw};
+  D.shapes.push(o); D.sel = o; D.act = {kind: 'new', o, a: {x: o.x, y: o.y}}; dDraw();
+});
+$('#dSvg').addEventListener('pointermove', e => {
+  const A = D.act; if (!A) return; const p = dPt(e), o = A.o;
+  if (A.kind === 'move') { o.x = dSn(p.x - A.dx); o.y = dSn(p.y - A.dy); }
+  else if (A.kind === 'new') {
+    const bx = dSn(p.x), by = dSn(p.y);
+    if (o.k === 'line' || o.k === 'arrow') { o.x = (A.a.x + bx) / 2; o.y = (A.a.y + by) / 2; o.w = Math.hypot(bx - A.a.x, by - A.a.y); o.h = Math.max(o.sw * 2, 3); let ang = Math.atan2(by - A.a.y, bx - A.a.x) * 180 / Math.PI; if (e.shiftKey) ang = Math.round(ang / 15) * 15; o.rot = (ang + 360) % 360; }
+    else { let w = Math.abs(bx - A.a.x), h = Math.abs(by - A.a.y); if (e.shiftKey) w = h = Math.max(w, h); o.w = w; o.h = h; o.x = A.a.x + Math.sign(bx - A.a.x || 1) * w / 2; o.y = A.a.y + Math.sign(by - A.a.y || 1) * h / 2; }
+  }
+  else if (A.kind === 'size') {
+    const a = -o.rot * Math.PI / 180, dx = p.x - o.x, dy = p.y - o.y;
+    const lx = Math.abs(dx * Math.cos(a) - dy * Math.sin(a)), ly = Math.abs(dx * Math.sin(a) + dy * Math.cos(a));
+    o.w = Math.max(2, dSn(lx * 2));
+    if (!(o.k === 'line' || o.k === 'arrow')) o.h = e.shiftKey ? o.w / A.ar : Math.max(2, dSn(ly * 2));
+  }
+  else if (A.kind === 'rot') { let ang = Math.atan2(p.y - o.y, p.x - o.x) * 180 / Math.PI + 90; if (e.shiftKey) ang = Math.round(ang / 15) * 15; o.rot = (Math.round(ang) + 360) % 360; }
+  else if (A.kind === 'pen') { const l = A.pts[A.pts.length - 1]; if (Math.hypot(p.x - l[0], p.y - l[1]) > .7) A.pts.push([p.x, p.y]); }
+  dDraw(); if (A.kind === 'rot') dSync();
+});
+$('#dSvg').addEventListener('pointerup', () => {
+  const A = D.act; if (!A) return; D.act = null;
+  if (A.kind === 'new') {
+    const o = A.o;
+    if (o.w < 2 && (o.h < 2 || o.k === 'line' || o.k === 'arrow')) { o.w = 30; if (!(o.k === 'line' || o.k === 'arrow')) o.h = o.k === 'half' ? 15 : 30; }
+    D.tool = 'select'; dTools();
+  }
+  if (A.kind === 'pen') {
+    if (A.pts.length < 2) { D.hist.pop(); dDraw(); return; }
+    const xs = A.pts.map(q => q[0]), ys = A.pts.map(q => q[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const w0 = Math.max(x1 - x0, 1), h0 = Math.max(y1 - y0, 1);
+    D.shapes.push({id: uid(), k: 'pen', x: cx, y: cy, w: w0, h: h0, w0, h0, rot: 0, fx: false, pts: A.pts.map(q => [q[0] - cx, q[1] - cy]), fill: D.cur.fill, noFill: true, stroke: D.cur.stroke, sw: Math.max(D.cur.sw, 1)});
+  }
+  dDraw(); dSync();
+});
+$('#dTools').addEventListener('click', e => { const b = e.target.closest('[data-dt]'); if (!b) return; D.tool = b.dataset.dt; if (D.tool !== 'select') D.sel = null; dTools(); dDraw(); dSync(); });
+$('#dMode').addEventListener('click', e => { const b = e.target.closest('[data-dm]'); if (!b) return; D.mode = b.dataset.dm; dTools(); dDraw(); });
+$('#dSw').innerHTML = DCOLS.map(c => `<button data-col="${c}" style="background:${c}" title="${c}"></button>`).join('');
+let dPend = true;
+$('#drawDlg').querySelector('.dprops').addEventListener('pointerdown', () => { dPend = true; });
+const dSet = (k, v) => { if (D.sel) { if (dPend) { dHist(); dPend = false; } D.sel[k] = v; } D.cur[k] = v; dDraw(); dSync(); };
+$('#dSw').addEventListener('click', e => { const b = e.target.closest('[data-col]'); if (b) { dPend = true; dSet('fill', b.dataset.col); dSet('noFill', false); } });
+$('#dFill').addEventListener('input', e => { dSet('fill', e.target.value); if (D.sel && D.sel.noFill && !isLine(D.sel)) dSet('noFill', false); });
+$('#dNoFill').addEventListener('change', e => dSet('noFill', e.target.checked));
+$('#dStroke').addEventListener('input', e => dSet('stroke', e.target.value));
+$('#dSw2').addEventListener('input', e => dSet('sw', +e.target.value));
+$('#dRot').addEventListener('input', e => { if (D.sel) { if (dPend) { dHist(); dPend = false; } D.sel.rot = +e.target.value; $('#dRotTx').textContent = e.target.value + '°'; dDraw(); } });
+const dAct = f => { if (!D.sel) return; dHist(); f(D.sel); dDraw(); dSync(); };
+$('#dRot90').onclick = () => dAct(o => { o.rot = (o.rot + 90) % 360; });
+$('#dFlip').onclick = () => dAct(o => { o.fx = !o.fx; });
+$('#dDup').onclick = () => dAct(o => { const c = JSON.parse(JSON.stringify(o)); c.id = uid(); c.x = Math.min(95, o.x + 6); c.y = Math.min(95, o.y + 6); D.shapes.push(c); D.sel = c; });
+$('#dDel').onclick = () => dAct(o => { D.shapes = D.shapes.filter(x => x !== o); D.sel = null; });
+$('#dFront').onclick = () => dAct(o => { D.shapes = [...D.shapes.filter(x => x !== o), o]; });
+$('#dBack').onclick = () => dAct(o => { D.shapes = [o, ...D.shapes.filter(x => x !== o)]; });
+$('#dBgOn').addEventListener('change', e => { dHist(); D.bg = e.target.checked; dDraw(); dSync(); });
+$('#dBg').addEventListener('input', e => { if (dPend) { dHist(); dPend = false; } D.bgc = e.target.value; if (!D.bg) D.bg = true; dDraw(); dSync(); });
+$('#dSnap').addEventListener('change', dDraw);
+$('#dUndo').onclick = dUndo;
+$('#dClear').onclick = () => { if (!D.shapes.length && !D.bg) return; dHist(); D.shapes = []; D.sel = null; D.bg = false; D.tool = 'rect'; dTools(); dDraw(); dSync(); toast('Cleared. Undo brings it back.'); };
+$('#drawDlg').addEventListener('keydown', e => {
+  if (e.target.matches('input[type=number],input[type=text],textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); dUndo(); return; }
+  if (!D.sel) return;
+  if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); $('#dDel').click(); }
+  const mv = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[e.key];
+  if (mv && !e.target.matches('input[type=range]')) { e.preventDefault(); dHist(); const k = e.shiftKey ? 5 : 1; D.sel.x += mv[0] * k; D.sel.y += mv[1] * k; dDraw(); }
+});
+$('#dCancel').onclick = () => $('#drawDlg').close();
+$('#dUse').onclick = async () => {
+  if (!D.shapes.length && !D.bg) { toast('Draw something first.'); return; }
+  let png; try { png = await dPng(D.mode === 'token' ? 128 : 96); } catch (x) { toast('Could not make the picture.'); return; }
+  $('#drawDlg').close();
+  if (D.mode === 'block') {
+    if (!$('#blockDlg').open) { openBlock(); $('#bName').value = 'My drawing'; }
+    pendingBlockImg = png; blockPreview(); toast('Drawing added. Give it a name and click Save block.'); return;
+  }
+  M.portraits = M.portraits || []; M.portraits.push({id: uid(), d: png}); if (M.portraits.length > 24) M.portraits.shift();
+  const t = D.target === 'sel' ? tok(selId) : null;
+  if (t) { snap(); t.img = png; drawAll(); toast(`${t.name} now uses your drawing.`); }
+  else { pendingAddImg = png; $('#aDrawTx').textContent = 'Drawing ready. It is used when you click Add to map.'; save(); drawAll(); toast('Drawing ready. Click Add to map to use it.'); }
+};
+$('#bDraw').onclick = () => openDraw('block');
+$('#drawBlockBtn').onclick = () => openDraw('block');
+$('#aDraw').onclick = () => openDraw('token', 'add');
 }
 </script>
 </body>

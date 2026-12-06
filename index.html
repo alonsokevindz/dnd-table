@@ -50,6 +50,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <button role="tab" id="tabMap" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Battle Map</button>
   </div>
     <span class="spacer"></span>
+  <button class="pw" id="saveAll" title="Save everything (music buttons, YouTube links, maps, library, settings) into one file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Save all</button>
+  <button class="pw" id="loadAll" title="Load a Save all file and bring everything back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Load all</button>
+  <input type="file" id="loadFile" accept=".json,application/json" hidden>
   <button class="pw" id="playerWin" title="Open the player screen in its own window, for a TV or second monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Player window</button>
 </div>
 
@@ -100,6 +103,28 @@ body.maptab .mbar{display:flex}
   <span>Update ready. Reopen the app to get it.</span>
   <button id="updateDismiss" type="button">Dismiss</button>
 </div>
+
+
+<style>
+dialog.ld{background:var(--panel);color:var(--ink);border:1px solid var(--gold);border-radius:14px;padding:20px 22px;max-width:460px;width:92vw}
+dialog.ld::backdrop{background:rgba(0,0,0,.6)}
+dialog.ld h2{font-family:Cinzel,serif;margin:0 0 8px;font-size:20px}
+dialog.ld p{margin:6px 0;color:var(--muted)}
+dialog.ld ul{margin:8px 0 14px;padding-left:20px}
+dialog.ld .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+dialog.ld .go{background:var(--gold);color:#1a120a;font-weight:600;border-color:var(--gold)}
+</style>
+<dialog class="ld" id="loadDlg">
+  <h2>Load this save?</h2>
+  <p id="ldInfo"></p>
+  <ul id="ldList"></ul>
+  <p><b style="color:var(--ink)">This replaces what is in the app right now.</b> If you want to keep your current setup, save it first.</p>
+  <div class="row">
+    <button id="ldCancel">Cancel</button>
+    <button id="ldSaveFirst">Save current first</button>
+    <button id="ldGo" class="go">Replace and load</button>
+  </div>
+</dialog>
 
 <div id="toast" style="position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#2a1f15;border:1px solid var(--gold);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw"></div>
 
@@ -160,6 +185,71 @@ $('#mPause').onclick = () => toMusic({type: 'pause'});
 $('#mStop').onclick = () => toMusic({type: 'stop'});
 $('#mVol').addEventListener('input', e => toMusic({type: 'vol', v: +e.target.value}));
 $('#mGoto').onclick = () => setTab('music');
+
+
+/* save all / load all: one file with every edit in the app */
+const KEYS = {'dnd-soundboard-v1': 'Music buttons, YouTube links, tabs, looks and fonts', 'dnd-battlemap-draft-v2': 'The map you have open, custom blocks, effects and pictures', 'dnd-battlemap-library-v1': 'Saved maps, presets, favorites and recent items', 'dnd-table-tab': 'Which tab was open'};
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}${z(d.getMinutes())}`; };
+async function saveAll() {
+  const data = {};
+  for (const k in KEYS) { try { const v = localStorage.getItem(k); if (v !== null) data[k] = v; } catch (e) {} }
+  const text = JSON.stringify({app: 'dnd-table', kind: 'save-all', version: 1, saved: new Date().toISOString(), data});
+  let name = 'DnD Table save';
+  try { const m = JSON.parse(data['dnd-soundboard-v1'] || '{}'); if (m.campaign) name += ' - ' + String(m.campaign).replace(/[^\w -]+/g, '').trim(); if (m.session) name += ' - session ' + m.session; } catch (e) {}
+  name = `${name} - ${stamp()}.json`.replace(/\s+/g, ' ');
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({suggestedName: name, types: [{description: 'DnD Table save', accept: {'application/json': ['.json']}}]});
+      const w = await h.createWritable(); await w.write(text); await w.close();
+      toast('Saved everything to ' + h.name); return true;
+    } catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'application/json'})); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Saved everything. Look in your Downloads folder.'); return true;
+}
+$('#saveAll').onclick = saveAll;
+
+let pending = null;
+$('#loadAll').onclick = () => $('#loadFile').click();
+$('#loadFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
+  if (!d || d.app !== 'dnd-table' || !d.data || typeof d.data !== 'object') {
+    if (d && Array.isArray(d.tabs) && Array.isArray(d.tracks)) return toast('That is a music-only backup. Load it from the Music tab: Backup, then Import.');
+    if (d && d.app === 'dnd-battle-map') return toast('That is a map-only backup. Load it from the Battle Map tab: Backup, then Load backup.');
+    return toast('That file is not a DnD Table save.');
+  }
+  pending = {};
+  for (const k in KEYS) if (typeof d.data[k] === 'string') pending[k] = d.data[k];
+  if (!Object.keys(pending).length) { pending = null; return toast('That save file is empty.'); }
+  let extra = '';
+  try { const m = JSON.parse(pending['dnd-soundboard-v1'] || 'null'); if (m) extra += `${(m.tracks || []).length} music buttons`; } catch (err) {}
+  try { const l = JSON.parse(pending['dnd-battlemap-library-v1'] || 'null'); if (l) extra += `${extra ? ', ' : ''}${(l.maps || []).length} saved maps`; } catch (err) {}
+  const when = d.saved ? new Date(d.saved).toLocaleString() : 'unknown date';
+  $('#ldInfo').textContent = `${f.name}, saved ${when}${extra ? '. It has ' + extra + '.' : '.'}`;
+  $('#ldList').innerHTML = Object.keys(pending).filter(k => k !== 'dnd-table-tab').map(k => `<li>${esc(KEYS[k])}</li>`).join('');
+  $('#loadDlg').showModal();
+});
+$('#ldCancel').onclick = () => { pending = null; $('#loadDlg').close(); };
+$('#ldSaveFirst').onclick = () => saveAll();
+$('#ldGo').onclick = () => {
+  if (!pending) return;
+  const old = {};
+  for (const k in KEYS) { try { old[k] = localStorage.getItem(k); } catch (e) {} }
+  try {
+    for (const k in KEYS) { if (k in pending) localStorage.setItem(k, pending[k]); else localStorage.removeItem(k); }
+  } catch (err) {
+    for (const k in old) { try { if (old[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, old[k]); } catch (e) {} }
+    $('#loadDlg').close(); pending = null;
+    return toast('Could not load: that save is too big for this browser. Nothing was changed.');
+  }
+  toMusic({type: 'stop'});
+  try { sessionStorage.setItem('dnd-table-loaded', '1'); } catch (e) {}
+  location.reload();
+};
+try { if (sessionStorage.getItem('dnd-table-loaded')) { sessionStorage.removeItem('dnd-table-loaded'); setTimeout(() => toast('Everything is back. Your save is loaded.'), 400); } } catch (e) {}
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); } });
 
 /* player window */
 $('#playerWin').onclick = () => {

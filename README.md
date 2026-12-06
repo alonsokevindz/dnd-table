@@ -66,10 +66,26 @@ In Edge, type edge://apps in the address bar, find DnD Table, click the three do
 
 In Chrome, type chrome://apps in the address bar, find DnD Table, right-click it, then click Remove from Chrome.
 
+## Save all and Load all
+
+The Save all button (top right) puts everything into one file: music buttons, YouTube links, tabs, looks and fonts, the open map, saved maps, presets, custom blocks, effects and pictures. Keep that file somewhere safe, like Google Drive.
+
+Load all opens a save file and brings everything back. It replaces what is in the app, so it offers to save your current setup first. Shortcut: Ctrl+Shift+S saves.
+
+## Selecting creatures
+
+Use the Select tool (or press S) to drag a box over creatures or click them one by one. Brush shapes only paint. When a block is picked, a gold Painting note shows in the toolbar; Esc or Move stops painting.
+
+## Creature sizes and drawing
+
+Creatures can be Tiny, Small, Medium, Large, Huge or Gargantuan. Up to 4 Tiny creatures share one square.
+
+The Draw buttons (Library, Custom block, a creature's Picture, Add creature) open a drawing board with shapes, a pen, colors, move, resize and rotate. The result becomes a map block or a creature picture.
+
 ## Guide
 
-The Battle Map Quick Guide PDF is included in this repository.
+The full DnD Table Guide PDF (music, battle map, Save all and Load all) is included in this repository.
 
 ## Version
 
-DnD Table v1.0
+DnD Table v1.3
