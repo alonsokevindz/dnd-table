@@ -29,6 +29,7 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:transparent}
 .seg button.on{background:var(--gold);color:#1a120a;font-weight:600}
+#mixBtn.on{background:var(--gold);color:#1a120a;font-weight:600}
 #editBtn.on{background:var(--gold);color:#1a120a;font-weight:600}
 main{padding:20px max(3vw,14px);max-width:1240px;margin:0 auto}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -143,6 +144,33 @@ body.vid-small #toast{bottom:235px}
 @media(max-width:1150px){body{padding-bottom:430px}body.vid-small{padding-bottom:355px}}
 @media(max-width:600px){body{padding-bottom:500px}body.vid-small{padding-bottom:425px}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ---------- layers mixer ---------- */
+#mix{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:18px;backdrop-filter:blur(6px)}
+#mix[hidden]{display:none}
+#mix .mtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+#mix h2{font-family:var(--fTitle);margin:0 8px 0 0;font-size:22px}
+#mix .mtop label{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+#mix select,#mix input[type=number]{background:#0f0b07;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:3px 6px;font:inherit;font-size:14px}
+#mix .go{background:var(--gold);color:#1a120a;font-weight:700;border-color:var(--gold)}
+#mix .clock{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;min-width:92px}
+#mix .hint{color:var(--muted);font-size:13px;margin:4px 0 0}
+.layer{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;padding:10px;border:1px solid rgba(224,171,72,.2);border-radius:12px;margin-top:10px;background:rgba(0,0,0,.25)}
+.layer .lv{width:200px;height:200px;border-radius:8px;overflow:hidden;background:#000;position:relative}
+.layer .lv iframe,.layer .lv>div{width:200px!important;height:200px!important;display:block}
+.layer .lhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.layer .lhead .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.layer .lhead select{max-width:230px}
+.layer .lhead .vnow{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;min-width:48px;text-align:right}
+.layer .lhead button{min-height:34px;padding:4px 10px;font-size:13px}
+.layer .lhead button.on{background:#8e2b2b;border-color:#c44}
+.layer svg.graph{display:block;width:100%;height:150px;background:rgba(10,7,5,.6);border:1px solid rgba(224,171,72,.25);border-radius:8px;touch-action:none;cursor:crosshair}
+.layer svg.graph .pt{cursor:grab}
+.layer.muted svg.graph{opacity:.45}
+.layer .lv>.fakeyt{display:flex!important}
+.fakeyt{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:radial-gradient(circle at 50% 30%,#2a2018,#000)!important;color:#c2b59b;font-size:11px;padding-bottom:8px;gap:6px}
+.fakeyt .bars{display:flex;gap:4px;align-items:flex-end;height:110px}
+.fakeyt .bars i{width:12px;border-radius:3px 3px 0 0;background:var(--c,#e0ab48);height:10%;transition:height .12s}
+@media(max-width:760px){.layer{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -160,6 +188,7 @@ body.vid-small #toast{bottom:235px}
     <div class="seg" role="group" aria-label="Layout">
       <button id="modeTabs">Tabs</button><button id="modeList">All buttons</button>
     </div>
+    <button id="mixBtn" title="Play several songs at once, each with its own volume line">Layers</button>
     <button id="editBtn">Edit</button>
     <button id="bgBtn">Background &amp; fonts</button>
     <button id="backupBtn">Backup</button>
@@ -167,6 +196,21 @@ body.vid-small #toast{bottom:235px}
 </header>
 
 <main>
+  <section id="mix" hidden aria-label="Layers">
+    <div class="mtop">
+      <h2>Layers</h2>
+      <button id="mxPlay" class="go">&#9654; Play layers</button>
+      <button id="mxPause">Pause</button>
+      <button id="mxStop">Stop</button>
+      <span class="clock" id="mxClock">0:00 / 1:00</span>
+      <label>Length <select id="mxLen"><option value="30">30 sec</option><option value="60">1 min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option><option value="600">10 min</option></select></label>
+      <label><input type="checkbox" id="mxLoop"> Loop</label>
+      <button id="mxAdd" style="margin-left:auto">+ Add layer</button>
+      <button id="mxClose" aria-label="Close layers">Close</button>
+    </div>
+    <div id="mxLayers"></div>
+    <p class="hint">Each line is that layer's volume over time. Drag a dot to change it, click the line area to add a dot, double-click a dot to remove it. The gold bar shows where you are. The main Vol slider still sets the overall level.</p>
+  </section>
   <div id="board"></div>
 </main>
 
@@ -246,7 +290,7 @@ body.vid-small #toast{bottom:235px}
 
 <dialog id="backupDlg">
   <h2>Backup</h2>
-  <p class="hint" style="font-size:14px">DnD Table v1.3</p>
+  <p class="hint" style="font-size:14px">DnD Table v1.4</p>
   <p class="hint" style="font-size:14px">Everything saves automatically in this browser. Export a backup file to move your board to another laptop or browser.</p>
   <div class="row" style="justify-content:flex-start">
     <button id="exportBtn" class="primary">Export backup</button>
@@ -452,6 +496,8 @@ window.addEventListener('message', e => {
   else if (d.type === 'pause') { if (P && ready && current) P.pauseVideo(); }
   else if (d.type === 'resume') { playBtn(); }
   else if (d.type === 'stop') stop();
+  else if (d.type === 'flush') save();
+  else if (d.type === 'importShare' && e.source === window.parent) { shareIn(d.music); return; }
   else if (d.type === 'vol') { S.volume = Math.max(0, Math.min(100, +d.v || 0)); if (P && ready) P.setVolume(S.volume); save(); render(); }
   setTimeout(emit, 150);
 });
@@ -805,6 +851,230 @@ $('#resetBtn').onclick = async () => {
 };
 
 
+
+/* add shared songs into a new tab (from the Share button) */
+function shareIn(m) {
+  const idMap = {}; let tab = null;
+  if (m && Array.isArray(m.tracks) && m.tracks.length) {
+    const base = String(m.tabName || 'Shared').slice(0, 40) || 'Shared'; let name = base, i = 2;
+    while (S.tabs.some(t => t.name === name)) name = `${base} (${i++})`;
+    tab = {id: uid(), name}; S.tabs.push(tab);
+    const ic = {};
+    for (const c of m.icons || []) if (c && c.id && /^data:image\/(png|jpeg|webp|gif);base64,/.test(c.data || '')) { if (!S.customIcons) S.customIcons = []; const nid = uid(); S.customIcons.push({id: nid, data: c.data}); ic['c:' + c.id] = 'c:' + nid; }
+    const ok = (v, re, dflt) => (typeof v === 'string' && re.test(v)) ? v : dflt;
+    for (const t of m.tracks) {
+      if (!t || !t.name) continue; const nid = uid(); idMap[t.id] = nid;
+      const icon = ic[t.icon] || (String(t.icon || '').startsWith('c:') ? 'none' : ok(t.icon, /^[\w-]{1,40}$/, 'note'));
+      S.tracks.push({id: nid, name: String(t.name).slice(0, 80), url: String(t.url || '').slice(0, 300), tab: tab.id, color: ok(t.color, /^#[0-9a-f]{6}$/i, '#6b4a8a'), style: ok(t.style, /^[\w-]{1,30}$/, 'color'), icon, font: ok(t.font, /^[\w ]{0,40}$/, ''), size: Math.max(0, Math.min(200, +t.size || 0))});
+    }
+    if (S.mode === 'tabs') S.activeTab = tab.id;
+    save(); render();
+  }
+  window.parent.postMessage({src: 'music', type: 'shareDone', idMap, tab: tab ? tab.name : ''}, '*');
+  setTimeout(emit, 100);
+}
+
+/* ================= layers: several songs at once, each following its own volume line ================= */
+const LCOL = ['#e0ab48', '#4fb3a9', '#d9677a', '#9b7fe0'];
+const CURVES = {
+  steady: ['Steady', [[0, 70], [1, 70]]],
+  fadein: ['Fade in', [[0, 0], [.3, 80], [1, 80]]],
+  fadeout: ['Fade out', [[0, 80], [.7, 80], [1, 0]]],
+  swell: ['Swell', [[0, 25], [.5, 90], [1, 25]]],
+  waves: ['Waves', [[0, 30], [.25, 80], [.5, 30], [.75, 80], [1, 30]]],
+  build: ['Quiet, then loud', [[0, 20], [.6, 20], [.72, 90], [1, 90]]]
+};
+function mixData() {
+  if (!S.mix || !Array.isArray(S.mix.layers)) {
+    const w = S.tracks.filter(t => parseYT(t.url));
+    S.mix = {len: 60, loop: true, layers: w.slice(0, 2).map((t, i) => ({id: uid(), tid: t.id, pts: JSON.parse(JSON.stringify(CURVES[i ? 'fadein' : 'fadeout'][1])), mute: false}))};
+  }
+  return S.mix;
+}
+const MX = {playing: false, t0: 0, pos: 0, players: {}, timer: null};
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function curveAt(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const a = pts[i - 1], b = pts[i], k = (x - a[0]) / Math.max(b[0] - a[0], 1e-6); return a[1] + (b[1] - a[1]) * k; }
+  return pts[pts.length - 1][1];
+}
+/* one player per layer: a real YouTube player, or a pretend one in the preview */
+function fakePlayer(el, color) {
+  el.className = 'fakeyt'; el.innerHTML = `<div class="bars" style="--c:${color}">${'<i></i>'.repeat(7)}</div><span>Preview: sound pretend</span>`;
+  const bars = [...el.querySelectorAll('i')]; let vol = 0, on = false;
+  const tick = setInterval(() => bars.forEach(b => { b.style.height = on ? Math.max(4, vol * (0.35 + Math.random() * 0.65)) + '%' : '4%'; }), 140);
+  return {setVolume: v => { vol = v; }, playVideo: () => { on = true; }, pauseVideo: () => { on = false; }, stopVideo: () => { on = false; }, destroy: () => clearInterval(tick), fake: true};
+}
+function makePlayer(L) {
+  const box = document.getElementById('lv_' + L.id); if (!box) return;
+  const old = MX.players[L.id]; if (old) { try { old.p.destroy(); } catch (e) {} }
+  const t = S.tracks.find(x => x.id === L.tid), y = t && parseYT(t.url);
+  box.innerHTML = '<div></div>'; const el = box.firstChild;
+  if (!y) { el.className = 'fakeyt'; el.innerHTML = '<span>Pick a song with a YouTube link</span>'; MX.players[L.id] = null; return; }
+  if (window.PREVIEW || !(window.YT && YT.Player)) {
+    if (!window.PREVIEW) { el.className = 'fakeyt'; el.innerHTML = '<span>Player is loading...</span>'; setTimeout(() => makePlayer(L), 1500); return; }
+    MX.players[L.id] = {p: fakePlayer(el, LCOL[mixData().layers.indexOf(L) % 4]), ready: true, tid: L.tid, last: -1};
+    if (MX.playing) MX.players[L.id].p.playVideo(); return;
+  }
+  const rec = {p: null, ready: false, tid: L.tid, last: -1};
+  rec.p = new YT.Player(el, {
+    width: 200, height: 200, videoId: y.id || undefined,
+    playerVars: Object.assign({playsinline: 1, rel: 0, start: y.start || 0}, y.list ? {listType: 'playlist', list: y.list} : {}),
+    events: {
+      onReady: () => { rec.ready = true; rec.p.setVolume(0); if (MX.playing) rec.p.playVideo(); },
+      onStateChange: e => { if (e.data === YT.PlayerState.ENDED && MX.playing && !y.list) { rec.p.seekTo(y.start || 0); rec.p.playVideo(); } },
+      onError: () => toast(`Layer "${t.name}": YouTube could not play this video.`)
+    }
+  });
+  MX.players[L.id] = rec;
+}
+function songOpts(sel) {
+  const g = {};
+  S.tracks.filter(t => parseYT(t.url)).forEach(t => (g[tabName(t.tab) || 'Music'] = g[tabName(t.tab) || 'Music'] || []).push(t));
+  return Object.entries(g).map(([n, l]) => `<optgroup label="${esc(n)}">${l.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+}
+function renderMix() {
+  const D = mixData();
+  $('#mxLen').value = String(D.len); $('#mxLoop').checked = !!D.loop;
+  const keep = new Set(D.layers.map(l => l.id));
+  for (const id in MX.players) if (!keep.has(id)) { try { MX.players[id] && MX.players[id].p.destroy(); } catch (e) {} delete MX.players[id]; }
+  // keep existing rows (and their players) where possible
+  const wrap = $('#mxLayers');
+  [...wrap.children].forEach(r => { if (!keep.has(r.dataset.lid)) r.remove(); });
+  D.layers.forEach((L, i) => {
+    let row = wrap.querySelector(`[data-lid="${L.id}"]`);
+    const col = LCOL[i % 4];
+    if (!row) {
+      row = document.createElement('div'); row.className = 'layer'; row.dataset.lid = L.id;
+      row.innerHTML = `<div class="lv" id="lv_${L.id}"></div><div><div class="lhead"></div><svg class="graph" data-g="${L.id}"></svg></div>`;
+      wrap.appendChild(row); makePlayer(L);
+    } else wrap.appendChild(row);
+    row.classList.toggle('muted', !!L.mute);
+    row.querySelector('.lhead').innerHTML = `<span class="dot" style="background:${col}"></span>
+      <select data-song="${L.id}" aria-label="Song for layer ${i + 1}">${songOpts(L.tid)}</select>
+      <select data-curve="${L.id}" aria-label="Volume shape"><option value="">Shape...</option>${Object.entries(CURVES).map(([k, c]) => `<option value="${k}">${c[0]}</option>`).join('')}</select>
+      <button data-mute="${L.id}" class="${L.mute ? 'on' : ''}">${L.mute ? 'Muted' : 'Mute'}</button>
+      <button data-rmlayer="${L.id}" aria-label="Remove layer">&times; Remove</button>
+      <span class="vnow" id="vn_${L.id}" style="color:${col}">-</span>`;
+    drawGraph(L, col);
+  });
+  $('#mxAdd').disabled = D.layers.length >= 4;
+  $('#mxAdd').title = D.layers.length >= 4 ? 'Up to 4 layers' : '';
+  mixTick(true);
+}
+function drawGraph(L, col) {
+  const g = document.querySelector(`[data-g="${L.id}"]`); if (!g) return;
+  const W = g.clientWidth || 800, H = g.clientHeight || 150, pad = 8, D = mixData();
+  const X = x => pad + x * (W - pad * 2), Y = v => H - pad - v / 100 * (H - pad * 2);
+  g.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let h = '';
+  [25, 50, 75, 100].forEach(v => { h += `<line x1="${pad}" x2="${W - pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(224,171,72,${v === 100 ? .25 : .1})"/><text x="${W - pad - 2}" y="${Y(v) + 11}" fill="rgba(194,181,155,.55)" font-size="10" text-anchor="end">${v}%</text>`; });
+  const step = D.len <= 60 ? 10 : D.len <= 180 ? 30 : 60;
+  for (let s = 0; s <= D.len; s += step) h += `<line x1="${X(s / D.len)}" x2="${X(s / D.len)}" y1="${pad}" y2="${H - pad}" stroke="rgba(224,171,72,.08)"/><text x="${X(s / D.len) + 3}" y="${H - pad - 3}" fill="rgba(194,181,155,.55)" font-size="10">${fmt(s)}</text>`;
+  const line = L.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+  h += `<polygon points="${X(0)},${Y(0)} ${line} ${X(1)},${Y(0)}" fill="${col}" opacity=".16"/>`;
+  h += `<polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  h += `<line class="ph" x1="${X(MX.pos)}" x2="${X(MX.pos)}" y1="${pad}" y2="${H - pad}" stroke="#e0ab48" stroke-width="2"/>`;
+  h += `<circle class="pd" cx="${X(MX.pos)}" cy="${Y(curveAt(L.pts, MX.pos))}" r="5" fill="#fff" stroke="${col}" stroke-width="2"/>`;
+  L.pts.forEach((p, i) => { h += `<circle class="pt" data-pi="${i}" cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="#1a120a" stroke="${col}" stroke-width="2.5"/><circle class="pt" data-pi="${i}" cx="${X(p[0])}" cy="${Y(p[1])}" r="14" fill="transparent"/>`; });
+  h += '<text class="tip" x="0" y="0" fill="#f3ead8" font-size="12" font-weight="700"></text>';
+  g.innerHTML = h; g._geo = {W, H, pad};
+}
+function mixTick(force) {
+  const D = mixData();
+  if (MX.playing) {
+    let p = (performance.now() - MX.t0) / 1000 / D.len;
+    if (D.loop) p %= 1; else if (p >= 1) { p = 1; }
+    MX.pos = p;
+  }
+  $('#mxClock').textContent = `${fmt(MX.pos * D.len)} / ${fmt(D.len)}`;
+  D.layers.forEach((L, i) => {
+    const v = Math.round(curveAt(L.pts, MX.pos) * (S.volume / 100) * (L.mute ? 0 : 1));
+    const rec = MX.players[L.id];
+    if (rec && rec.ready && (force || rec.last !== v)) { try { rec.p.setVolume(v); rec.last = v; } catch (e) {} }
+    const vn = document.getElementById('vn_' + L.id); if (vn) vn.textContent = L.mute ? 'muted' : v + '%';
+    const g = document.querySelector(`[data-g="${L.id}"]`);
+    if (g && g._geo) {
+      const {W, H, pad} = g._geo, x = pad + MX.pos * (W - pad * 2), y = H - pad - curveAt(L.pts, MX.pos) / 100 * (H - pad * 2);
+      const ph = g.querySelector('.ph'), pd = g.querySelector('.pd');
+      if (ph) { ph.setAttribute('x1', x); ph.setAttribute('x2', x); }
+      if (pd) { pd.setAttribute('cx', x); pd.setAttribute('cy', y); }
+    }
+  });
+}
+function mixPlay() {
+  const D = mixData(); if (!D.layers.length) { toast('Add a layer first.'); return; }
+  if (MX.pos >= 1 && !D.loop) MX.pos = 0;
+  MX.t0 = performance.now() - MX.pos * D.len * 1000; MX.playing = true;
+  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.playVideo(); } catch (e) {} }
+  clearInterval(MX.timer); MX.timer = setInterval(() => mixTick(), 100); mixTick(true);
+  $('#mxPlay').innerHTML = '&#9654; Playing'; toast('Layers playing. Volumes follow the lines.');
+}
+function mixPause() {
+  MX.playing = false; clearInterval(MX.timer);
+  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.pauseVideo(); } catch (e) {} }
+  $('#mxPlay').innerHTML = '&#9654; Play layers';
+}
+function mixStop() {
+  mixPause(); MX.pos = 0;
+  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.stopVideo(); } catch (e) {} }
+  mixTick(true);
+}
+$('#mixBtn').onclick = () => { const m = $('#mix'); m.hidden = !m.hidden; $('#mixBtn').classList.toggle('on', !m.hidden); if (!m.hidden) { renderMix(); m.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
+$('#mxClose').onclick = () => { $('#mix').hidden = true; $('#mixBtn').classList.remove('on'); };
+$('#mxPlay').onclick = mixPlay; $('#mxPause').onclick = mixPause; $('#mxStop').onclick = mixStop;
+$('#mxLen').onchange = e => { const D = mixData(), at = MX.pos * D.len; D.len = +e.target.value; MX.pos = Math.min(1, at / D.len); if (MX.playing) MX.t0 = performance.now() - MX.pos * D.len * 1000; save(); renderMix(); };
+$('#mxLoop').onchange = e => { mixData().loop = e.target.checked; save(); };
+$('#mxAdd').onclick = () => {
+  const D = mixData(); if (D.layers.length >= 4) return;
+  const used = new Set(D.layers.map(l => l.tid)), t = S.tracks.find(x => parseYT(x.url) && !used.has(x.id)) || S.tracks.find(x => parseYT(x.url));
+  if (!t) { toast('Add a YouTube link to a button first.'); return; }
+  D.layers.push({id: uid(), tid: t.id, pts: JSON.parse(JSON.stringify(CURVES.steady[1])), mute: false}); save(); renderMix();
+};
+$('#mxLayers').addEventListener('change', e => {
+  const D = mixData(), s = e.target.closest('[data-song]'), c = e.target.closest('[data-curve]');
+  if (s) { const L = D.layers.find(l => l.id === s.dataset.song); L.tid = s.value; save(); makePlayer(L); }
+  if (c && c.value) { const L = D.layers.find(l => l.id === c.dataset.curve); L.pts = JSON.parse(JSON.stringify(CURVES[c.value][1])); save(); renderMix(); }
+});
+$('#mxLayers').addEventListener('click', e => {
+  const D = mixData(), m = e.target.closest('[data-mute]'), r = e.target.closest('[data-rmlayer]');
+  if (m) { const L = D.layers.find(l => l.id === m.dataset.mute); L.mute = !L.mute; save(); renderMix(); }
+  if (r) { D.layers = D.layers.filter(l => l.id !== r.dataset.rmlayer); save(); renderMix(); }
+});
+/* dragging dots on a line */
+let gDrag = null;
+const gPos = (g, e) => { const b = g.getBoundingClientRect(), {W, H, pad} = g._geo; const x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H; return {x: Math.max(0, Math.min(1, (x - pad) / (W - pad * 2))), v: Math.max(0, Math.min(100, (H - pad - y) / (H - pad * 2) * 100))}; };
+$('#mxLayers').addEventListener('pointerdown', e => {
+  const g = e.target.closest('svg.graph'); if (!g || !g._geo) return;
+  const L = mixData().layers.find(l => l.id === g.dataset.g); if (!L) return;
+  const col = LCOL[mixData().layers.indexOf(L) % 4];
+  let i; const pt = e.target.closest('.pt');
+  if (pt) i = +pt.dataset.pi;
+  else { const p = gPos(g, e); i = L.pts.findIndex(q => q[0] > p.x); if (i <= 0) i = L.pts.length - 1; L.pts.splice(i, 0, [p.x, Math.round(p.v)]); }
+  gDrag = {g, L, i, col}; g.setPointerCapture(e.pointerId); drawGraph(L, col); gMove(e); e.preventDefault();
+});
+function gMove(e) {
+  if (!gDrag) return; const {g, L, i, col} = gDrag, p = gPos(g, e), last = L.pts.length - 1;
+  const lo = i === 0 ? 0 : L.pts[i - 1][0] + .005, hi = i === last ? 1 : L.pts[i + 1][0] - .005;
+  const x = i === 0 ? 0 : i === last ? 1 : Math.max(lo, Math.min(hi, p.x));
+  let v = Math.round(p.v); if (e.shiftKey) v = Math.round(v / 10) * 10;
+  L.pts[i] = [x, v]; drawGraph(L, col);
+  const {W, H, pad} = g._geo, tip = g.querySelector('.tip');
+  const tx = pad + x * (W - pad * 2), ty = H - pad - v / 100 * (H - pad * 2);
+  tip.textContent = `${fmt(x * mixData().len)}  ${v}%`; tip.setAttribute('x', Math.min(W - 90, tx + 12)); tip.setAttribute('y', Math.max(14, ty - 10));
+  mixTick(true);
+}
+$('#mxLayers').addEventListener('pointermove', gMove);
+$('#mxLayers').addEventListener('pointerup', () => { if (gDrag) { const {L, col} = gDrag; gDrag = null; save(); drawGraph(L, col); } });
+$('#mxLayers').addEventListener('dblclick', e => {
+  const pt = e.target.closest('.pt'), g = e.target.closest('svg.graph'); if (!pt || !g) return;
+  const L = mixData().layers.find(l => l.id === g.dataset.g), i = +pt.dataset.pi;
+  if (i === 0 || i === L.pts.length - 1) { toast('The first and last dots stay. Drag them up or down.'); return; }
+  L.pts.splice(i, 1); save(); drawGraph(L, LCOL[mixData().layers.indexOf(L) % 4]);
+});
+window.addEventListener('resize', () => { if (!$('#mix').hidden) mixData().layers.forEach((L, i) => drawGraph(L, LCOL[i % 4])); });
+
+$('#vol').addEventListener('input', () => setTimeout(() => mixTick(true), 0));
 applyFont(); applyBg(); render(); renderNow();
 }
 </script>

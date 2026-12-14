@@ -416,7 +416,7 @@ dialog h2{font-size:19px;margin-bottom:6px;color:var(--gold)}
 </dialog>
 <dialog id="helpDlg" style="width:min(560px,94vw)">
   <h2>Quick help</h2>
-  <p class="hint" style="font-size:14px">DnD Table v1.3</p>
+  <p class="hint" style="font-size:14px">DnD Table v1.4</p>
   <div class="helpgrid">
     <b>Move</b><span>Drag a creature. Gold squares show where it can go, with the cost in feet. Turn lock lets only the active creature move.</span>
     <b>Ruler</b><span>Drag between two squares to measure the distance in feet.</span>
@@ -1811,6 +1811,8 @@ $('#mapMusicPlay').onclick = () => { if (M.musicId) toParent({type: 'playMusic',
 window.addEventListener('message', e => {
   const d = e.data || {}; if (d.dst !== 'map') return;
   if (d.type === 'tracks') { tracks = Array.isArray(d.list) ? d.list : []; drawMusicSel(); }
+  else if (d.type === 'flush') { save(); saveL(); }
+  else if (d.type === 'importShare' && e.source === window.parent) shareIn(d.share || {}, d.musicId);
 });
 if (window.parent !== window) { document.body.classList.add('embedded'); toParent({type: 'ready'}); }
 if (location.hash === '#player') {
@@ -1825,6 +1827,25 @@ drawPresets(); drawMaps();
 if (L.help) { $('#helpAgain').checked = true; setTimeout(() => $('#helpDlg').showModal(), 300); }
 drawDefs(); drawTools(); drawLib(); drawAll();
 
+
+/* add a shared map (from the Share button): goes into saved maps, nothing replaced */
+function shareIn(s, musicId) {
+  let name = '';
+  M.customBlocks = M.customBlocks || []; M.customEffects = M.customEffects || [];
+  for (const b of s.blocks || []) if (b && b.k && /^c[\w-]{1,40}$/.test(String(b.k)) && !M.customBlocks.some(x => x.k === b.k)) M.customBlocks.push({k: String(b.k), n: String(b.n || 'Custom').slice(0, 40), c: safeCol(b.c), img: safeImg(b.img), m: ['', 'diff', 'block'].includes(b.m) ? b.m : '', cat: 'Custom'});
+  for (const x of s.effects || []) if (x && x.n && !M.customEffects.some(y => y.n === x.n)) M.customEffects.push({n: String(x.n).slice(0, 40), c: safeCol(x.c)});
+  const m = s.map;
+  if (m && Array.isArray(m.grid) && Array.isArray(m.obj) && +m.cols > 0 && +m.rows > 0) {
+    const c = JSON.parse(JSON.stringify(m));
+    const base = String(c.name || 'Shared map').slice(0, 60) || 'Shared map'; name = base; let i = 2;
+    while (L.maps.some(x => x.name === name)) name = `${base} (${i++})`;
+    c.name = name; c.musicId = musicId || ''; c.saved = Date.now();
+    if (Array.isArray(c.tokens)) c.tokens.forEach(t => { t.img = safeImg(t.img); });
+    L.maps.unshift(c);
+  }
+  save(); saveL(); drawDefs(); drawLib(); drawMaps(); drawAll();
+  toParent({type: 'shareDone', map: name});
+}
 /* ================= drawing editor (make your own block or creature picture) ================= */
 const D = {shapes: [], sel: null, tool: 'rect', mode: 'block', target: null, hist: [], act: null, bg: false, bgc: '#5b4a38', cur: {fill: '#8a5a2b', noFill: false, stroke: '#1a120a', sw: 2}};
 let pendingAddImg = '';

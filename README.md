@@ -76,6 +76,14 @@ Load all opens a save file and brings everything back. It replaces what is in th
 
 Use the Select tool (or press S) to drag a box over creatures or click them one by one. Brush shapes only paint. When a block is picked, a gold Painting note shows in the toolbar; Esc or Move stops painting.
 
+## Share
+
+The Share button makes a file with one map (with or without its creatures) and its music. When someone opens it with Share or Load all, the map is added to their saved maps and the songs go into a new music tab, already linked to the map. Nothing of theirs is replaced.
+
+## Layers
+
+In the Music tab, Layers plays up to 4 songs at once. Each layer has a volume line over time: drag dots to make it louder or softer, click to add a dot, double-click to remove one. Pick a length (30 seconds to 10 minutes) and loop it. Each layer shows a small YouTube player, as YouTube requires.
+
 ## Creature sizes and drawing
 
 Creatures can be Tiny, Small, Medium, Large, Huge or Gargantuan. Up to 4 Tiny creatures share one square.
@@ -88,4 +96,4 @@ The full DnD Table Guide PDF (music, battle map, Save all and Load all) is inclu
 
 ## Version
 
-DnD Table v1.3
+DnD Table v1.4

@@ -53,6 +53,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <button class="pw" id="saveAll" title="Save everything (music buttons, YouTube links, maps, library, settings) into one file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Save all</button>
   <button class="pw" id="loadAll" title="Load a Save all file and bring everything back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Load all</button>
   <input type="file" id="loadFile" accept=".json,application/json" hidden>
+  <button class="pw" id="shareBtn" title="Share one map and its music with someone. It gets added to their app; nothing of theirs is replaced."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6"/></svg>Share</button>
+  <input type="file" id="shareFile" accept=".json,application/json" hidden>
   <button class="pw" id="playerWin" title="Open the player screen in its own window, for a TV or second monitor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Player window</button>
 </div>
 
@@ -113,7 +115,32 @@ dialog.ld p{margin:6px 0;color:var(--muted)}
 dialog.ld ul{margin:8px 0 14px;padding-left:20px}
 dialog.ld .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
 dialog.ld .go{background:var(--gold);color:#1a120a;font-weight:600;border-color:var(--gold)}
+dialog.ld .sl{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:10px;margin:10px 0}
+dialog.ld .sl span{color:var(--muted);font-size:14px}
+dialog.ld .sl input,dialog.ld .sl select{width:100%;min-height:36px;background:#0f0b07;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:inherit}
+dialog.ld .sk{display:flex;gap:8px;align-items:center;margin:4px 0 4px 80px;font-size:14px;color:var(--muted)}
+dialog.ld .shsum{background:rgba(224,171,72,.1);border:1px solid rgba(224,171,72,.4);border-radius:8px;padding:8px 10px;color:var(--ink);font-size:14px}
 </style>
+<dialog class="ld" id="shareDlg" style="max-width:520px">
+  <h2>Share</h2>
+  <p>Make a file with one map and its music. When someone opens it, it is <b style="color:var(--ink)">added</b> to their app. Nothing of theirs is replaced.</p>
+  <label class="sl"><span>Name</span><input id="shName" maxlength="50" placeholder="Port Murray session 7"></label>
+  <label class="sl"><span>Map</span><select id="shMap"></select></label>
+  <label class="sk" id="shTokRow"><input type="checkbox" id="shTok" checked> Include creatures, turn order and hidden enemies</label>
+  <label class="sl"><span>Music</span><select id="shMusic"></select></label>
+  <p class="shsum" id="shSum"></p>
+  <div class="row">
+    <button id="shOpen" style="margin-right:auto">Open a share file</button>
+    <button id="shCancel">Cancel</button>
+    <button id="shMake" class="go">Make share file</button>
+  </div>
+</dialog>
+<dialog class="ld" id="shareInDlg">
+  <h2 id="shInTitle">Add this to your app?</h2>
+  <ul id="shInList"></ul>
+  <p>Nothing you already have is replaced.</p>
+  <div class="row"><button id="shInCancel">Cancel</button><button id="shInGo" class="go">Add it</button></div>
+</dialog>
 <dialog class="ld" id="loadDlg">
   <h2>Load this save?</h2>
   <p id="ldInfo"></p>
@@ -215,6 +242,7 @@ $('#loadAll').onclick = () => $('#loadFile').click();
 $('#loadFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let d; try { d = JSON.parse(await f.text()); } catch (err) { d = null; }
+  if (d && d.app === 'dnd-table' && d.kind === 'share') return openShare(d);
   if (!d || d.app !== 'dnd-table' || !d.data || typeof d.data !== 'object') {
     if (d && Array.isArray(d.tabs) && Array.isArray(d.tracks)) return toast('That is a music-only backup. Load it from the Music tab: Backup, then Import.');
     if (d && d.app === 'dnd-battle-map') return toast('That is a map-only backup. Load it from the Battle Map tab: Backup, then Load backup.');
@@ -250,6 +278,113 @@ $('#ldGo').onclick = () => {
 };
 try { if (sessionStorage.getItem('dnd-table-loaded')) { sessionStorage.removeItem('dnd-table-loaded'); setTimeout(() => toast('Everything is back. Your save is loaded.'), 400); } } catch (e) {}
 document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); } });
+
+
+/* ---------- share: one map and its music, added (not replaced) on the other side ---------- */
+const rd = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+let SH = null;
+function shBuild() {
+  const S = rd('dnd-soundboard-v1') || {tabs: [], tracks: []}, M = rd('dnd-battlemap-draft-v2'), L = rd('dnd-battlemap-library-v1') || {maps: []};
+  const maps = [];
+  if (M && Array.isArray(M.grid)) maps.push({v: 'cur', label: `Map on screen now: ${M.mapName || 'Untitled'}`, m: {name: M.mapName || 'Untitled', cols: M.cols, rows: M.rows, grid: M.grid, obj: M.obj, fog: M.fog, light: M.light, weather: M.weather, musicId: M.musicId || '', tokens: M.tokens, orderIds: M.orderIds}});
+  (L.maps || []).forEach((m, i) => maps.push({v: 's' + i, label: `Saved: ${m.name}${m.tokens ? ` (${m.tokens.length} creatures)` : ''}`, m}));
+  SH = {S, M, L, maps};
+  $('#shMap').innerHTML = '<option value="">No map (music only)</option>' + maps.map(x => `<option value="${x.v}">${esc(x.label)}</option>`).join('');
+  $('#shMap').value = maps.length ? maps[0].v : '';
+  if (!$('#shName').value) $('#shName').value = [S.campaign, S.session ? 'session ' + S.session : ''].filter(Boolean).join(' ');
+  shMusicOpts();
+}
+function shMusicOpts() {
+  const {S} = SH, mp = SH.maps.find(x => x.v === $('#shMap').value), song = mp && mp.m.musicId && S.tracks.find(t => t.id === mp.m.musicId);
+  const cnt = id => S.tracks.filter(t => t.tab === id).length;
+  $('#shMusic').innerHTML = '<option value="none">No music</option>'
+    + (song ? `<option value="song">Just this map's song: ${esc(song.name)}</option>` : '')
+    + S.tabs.filter(t => cnt(t.id)).map(t => `<option value="tab:${esc(t.id)}">Whole tab: ${esc(t.name)} (${cnt(t.id)} songs)</option>`).join('')
+    + (S.tracks.length ? `<option value="all">All my music (${S.tracks.length} songs)</option>` : '');
+  $('#shMusic').value = song ? 'song' : 'none';
+  $('#shTokRow').style.display = mp && mp.m.tokens ? '' : 'none';
+  shSum();
+}
+function shPack() {
+  const {S, M} = SH, mp = SH.maps.find(x => x.v === $('#shMap').value), mv = $('#shMusic').value;
+  const name = ($('#shName').value.trim() || (mp ? mp.m.name : 'Shared music')).slice(0, 50);
+  let map = null, blocks = [], effects = [];
+  if (mp) {
+    map = JSON.parse(JSON.stringify(mp.m));
+    if (!$('#shTok').checked) { delete map.tokens; delete map.orderIds; }
+    const txt = JSON.stringify([map.grid, map.obj]);
+    blocks = ((M && M.customBlocks) || []).filter(b => b && b.k && txt.includes('"' + b.k + '"'));
+    effects = (M && M.customEffects) || [];
+  }
+  let tracks = [];
+  if (mv === 'all') tracks = S.tracks.slice();
+  else if (mv.startsWith('tab:')) tracks = S.tracks.filter(t => t.tab === mv.slice(4));
+  if (mv !== 'none' && map && map.musicId && !tracks.some(t => t.id === map.musicId)) { const t = S.tracks.find(x => x.id === map.musicId); if (t) tracks.unshift(t); }
+  if (map && !tracks.some(t => t.id === map.musicId)) map.musicId = '';
+  const icons = (S.customIcons || []).filter(c => tracks.some(t => t.icon === 'c:' + c.id));
+  const music = tracks.length ? {tabName: name, tracks: tracks.map(t => Object.assign({}, t, {tab: undefined})), icons} : null;
+  return {app: 'dnd-table', kind: 'share', version: 1, name, saved: new Date().toISOString(), map, blocks, effects, music};
+}
+function shSum() {
+  const p = shPack(), parts = [];
+  if (p.map) parts.push(`1 map (${p.map.name}, ${p.map.cols}×${p.map.rows}${p.map.tokens ? `, ${p.map.tokens.length} creatures` : ''}${p.blocks.length ? `, ${p.blocks.length} custom blocks` : ''})`);
+  if (p.music) parts.push(`${p.music.tracks.length} song${p.music.tracks.length > 1 ? 's' : ''}${p.map && p.map.musicId ? ', linked to the map' : ''}`);
+  $('#shSum').textContent = parts.length ? 'In the file: ' + parts.join(' + ') + '.' : 'Pick a map or some music to share.';
+  $('#shMake').disabled = !parts.length;
+}
+$('#shareBtn').onclick = () => { toMusic({type: 'flush'}); toMap({type: 'flush'}); setTimeout(() => { shBuild(); $('#shareDlg').showModal(); }, 150); };
+$('#shMap').addEventListener('change', shMusicOpts);
+['#shMusic', '#shTok', '#shName'].forEach(s => $(s).addEventListener(s === '#shName' ? 'input' : 'change', shSum));
+$('#shCancel').onclick = () => $('#shareDlg').close();
+$('#shMake').onclick = async () => {
+  const p = shPack(), text = JSON.stringify(p);
+  const fname = `${p.name.replace(/[^\w -]+/g, '').trim() || 'DnD Table'} - share.json`;
+  if (window.showSaveFilePicker) {
+    try { const h = await showSaveFilePicker({suggestedName: fname, types: [{description: 'DnD Table share', accept: {'application/json': ['.json']}}]}); const w = await h.createWritable(); await w.write(text); await w.close(); $('#shareDlg').close(); toast('Share file saved. Send it to anyone with DnD Table.'); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type: 'application/json'})); a.download = fname;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  $('#shareDlg').close(); toast('Share file saved to Downloads. Send it to anyone with DnD Table.');
+};
+$('#shOpen').onclick = () => $('#shareFile').click();
+$('#shareFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d = null; try { d = JSON.parse(await f.text()); } catch (x) {}
+  if (d && d.app === 'dnd-table' && d.kind === 'share') return openShare(d);
+  if (d && d.app === 'dnd-table' && d.kind === 'save-all') return toast('That is a Save all file. Use Load all for it.');
+  toast('That file is not a DnD Table share file.');
+});
+let inShare = null;
+function openShare(d) {
+  if ($('#shareDlg').open) $('#shareDlg').close();
+  const li = [];
+  if (d.map && Array.isArray(d.map.grid)) li.push(`<li>Map <b>${esc(String(d.map.name || 'Shared map'))}</b> (${+d.map.cols || 0}×${+d.map.rows || 0}${Array.isArray(d.map.tokens) ? `, ${d.map.tokens.length} creatures` : ''}). It goes into your saved maps.</li>`);
+  if (Array.isArray(d.blocks) && d.blocks.length) li.push(`<li>${d.blocks.length} custom block${d.blocks.length > 1 ? 's' : ''} for your library.</li>`);
+  if (d.music && Array.isArray(d.music.tracks) && d.music.tracks.length) li.push(`<li>${d.music.tracks.length} song${d.music.tracks.length > 1 ? 's' : ''} in a new music tab <b>${esc(String(d.music.tabName || d.name || 'Shared'))}</b>${d.map && d.map.musicId ? ', already linked to the map' : ''}.</li>`);
+  if (!li.length) return toast('That share file is empty.');
+  inShare = d; $('#shInTitle').textContent = `Add "${String(d.name || 'Shared')}" to your app?`; $('#shInList').innerHTML = li.join(''); $('#shareInDlg').showModal();
+}
+const waits = {};
+const waitFor = (src, ms) => new Promise(res => { waits[src] = res; setTimeout(() => { if (waits[src] === res) { delete waits[src]; res(null); } }, ms); });
+window.addEventListener('message', e => { const d = e.data || {}; if (d.type === 'shareDone' && waits[d.src]) { const r = waits[d.src]; delete waits[d.src]; r(d); } });
+$('#shInCancel').onclick = () => { inShare = null; $('#shareInDlg').close(); };
+$('#shInGo').onclick = async () => {
+  const d = inShare; if (!d) return; inShare = null; $('#shareInDlg').close();
+  let idMap = {}, tab = '', mapName = '';
+  if (d.music && Array.isArray(d.music.tracks) && d.music.tracks.length) {
+    const w = waitFor('music', 4000); toMusic({type: 'importShare', music: d.music}); const r = await w;
+    if (!r) return toast('Could not add the music. Open the Music tab once, then try again.');
+    idMap = r.idMap || {}; tab = r.tab || '';
+  }
+  if (d.map && Array.isArray(d.map.grid)) {
+    const w = waitFor('map', 4000); toMap({type: 'importShare', share: {map: d.map, blocks: d.blocks || [], effects: d.effects || []}, musicId: idMap[d.map.musicId] || ''}); const r = await w;
+    if (!r) return toast('Could not add the map. Open the Battle Map tab once, then try again.');
+    mapName = r.map || '';
+  }
+  const bits = [mapName && `map "${mapName}" is in your saved maps`, tab && `the songs are in the music tab "${tab}"`].filter(Boolean);
+  toast('Added! The ' + bits.join(', and ') + '.');
+};
 
 /* player window */
 $('#playerWin').onclick = () => {
