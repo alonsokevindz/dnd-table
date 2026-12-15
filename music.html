@@ -331,7 +331,7 @@ body.layered #lwrap{display:flex}
 
 <dialog id="backupDlg">
   <h2>Backup</h2>
-  <p class="hint" style="font-size:14px">DnD Table v1.5</p>
+  <p class="hint" style="font-size:14px">DnD Table v1.6</p>
   <p class="hint" style="font-size:14px">Everything saves automatically in this browser. Export a backup file to move your board to another laptop or browser.</p>
   <div class="row" style="justify-content:flex-start">
     <button id="exportBtn" class="primary">Export backup</button>
@@ -933,7 +933,7 @@ const hasLayers = t => !!(t && t.layers && Array.isArray(t.layers.layers) && t.l
 /* older single mix (v1.4 preview) moves onto the button of its first layer */
 if (S.mix && Array.isArray(S.mix.layers) && S.mix.layers.length) { const t = S.tracks.find(x => x.id === S.mix.layers[0].tid); if (t && !hasLayers(t)) t.layers = {len: S.mix.len || 60, loop: S.mix.loop !== false, layers: S.mix.layers}; }
 delete S.mix;
-const MX = {tid: null, playing: false, t0: 0, pos: 0, players: {}, timer: null};
+const MX = {tid: null, playing: false, loading: false, t0: 0, pos: 0, players: {}, timer: null, waitT: null, lastSync: 0};
 let ED = null; // button whose layers are open in the panel
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const edT = () => S.tracks.find(t => t.id === ED) || null;
@@ -960,6 +960,34 @@ function seekRec(rec, pos, len) {
     rec.p.seekTo(st + s, true);
   } catch (e) {}
 }
+/* where a layer's video should be right now, so all layers stay together */
+function expectedTime(rec, pos, len) {
+  const st = rec.start || 0, d = rec.p && rec.p.getDuration ? rec.p.getDuration() : 0;
+  let s = pos * len; if (d > st + 1) s = s % (d - st);
+  return {t: st + s, span: d > st + 1 ? d - st : 0};
+}
+function resync() {
+  const m = mixOf(playingT()); if (!m || !MX.playing) return;
+  for (const id in MX.players) {
+    const r = MX.players[id]; if (!r || !r.ready || !r.p.getCurrentTime) continue;
+    try {
+      if (r.p.getPlayerState() !== 1) continue;
+      const e = expectedTime(r, MX.pos, m.len); let off = r.p.getCurrentTime() - e.t;
+      if (e.span) { off = ((off % e.span) + e.span * 1.5) % e.span - e.span / 2; }
+      if (Math.abs(off) > 0.35) r.p.seekTo(e.t, true);
+    } catch (x) {}
+  }
+}
+/* start every layer at the same moment: load and buffer them all quietly first */
+function primedAll() { for (const id in MX.players) { const r = MX.players[id]; if (r && !r.primed) return false; } return true; }
+function goTogether(slow) {
+  if (!MX.loading) return; MX.loading = false; clearTimeout(MX.waitT);
+  const m = mixOf(playingT()); if (!m) return;
+  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) { seekRec(r, MX.pos, m.len); try { r.p.unMute && r.p.unMute(); } catch (e) {} } }
+  mixResume();
+  if (slow) toast('One layer was slow to load. It joins in as soon as it is ready.');
+}
+function checkPrimed() { if (MX.loading && primedAll()) goTogether(false); }
 function makeLayerPlayer(L, i) {
   const t = S.tracks.find(x => x.id === L.tid), y = t && parseYT(t.url), col = LCOL[i % 4];
   let box = document.getElementById('lb_' + L.id);
@@ -970,15 +998,23 @@ function makeLayerPlayer(L, i) {
   if (!y) { el.className = 'fakeyt'; el.innerHTML = '<span>Pick a song with a YouTube link</span>'; MX.players[L.id] = null; return; }
   const rec = {p: null, ready: false, tid: L.tid, last: -1, start: y.start || 0};
   MX.players[L.id] = rec;
-  if (window.PREVIEW) { rec.p = fakePlayer(el, col); rec.ready = true; if (MX.playing) rec.p.playVideo(); return; }
+  if (window.PREVIEW) { rec.p = fakePlayer(el, col); rec.ready = true; rec.primed = true; if (MX.playing) rec.p.playVideo(); setTimeout(checkPrimed, 0); return; }
   if (!(window.YT && YT.Player)) { el.className = 'fakeyt'; el.innerHTML = '<span>Player is loading...</span>'; setTimeout(() => { if (MX.players[L.id] === rec) makeLayerPlayer(L, i); }, 1500); return; }
   rec.p = new YT.Player(el, {
     width: 200, height: 200, videoId: y.id || undefined,
     playerVars: Object.assign({playsinline: 1, rel: 0, start: y.start || 0}, y.list ? {listType: 'playlist', list: y.list} : {}),
     events: {
-      onReady: () => { rec.ready = true; rec.p.setVolume(0); const m = mixOf(playingT()); if (m && MX.pos > 0) seekRec(rec, MX.pos, m.len); if (MX.playing) rec.p.playVideo(); mixTick(true); },
-      onStateChange: e => { if (e.data === YT.PlayerState.ENDED && MX.playing && !y.list) { rec.p.seekTo(y.start || 0); rec.p.playVideo(); } },
-      onError: () => toast(`Layer "${t.name}": YouTube could not play this video.`)
+      onReady: () => {
+        rec.ready = true; rec.p.setVolume(0);
+        const m = mixOf(playingT());
+        if (MX.loading) { rec.p.mute(); seekRec(rec, MX.pos, m ? m.len : 60); rec.p.playVideo(); return; }   // buffer quietly, see onStateChange
+        rec.primed = true; if (m) seekRec(rec, MX.pos, m.len); if (MX.playing) rec.p.playVideo(); mixTick(true);
+      },
+      onStateChange: e => {
+        if (e.data === YT.PlayerState.PLAYING && MX.loading && !rec.primed) { rec.p.pauseVideo(); rec.primed = true; checkPrimed(); return; }
+        if (e.data === YT.PlayerState.ENDED && MX.playing && !y.list) { rec.p.seekTo(y.start || 0); rec.p.playVideo(); }
+      },
+      onError: () => { rec.primed = true; checkPrimed(); toast(`Layer "${t.name}": YouTube could not play this video.`); }
     }
   });
 }
@@ -998,24 +1034,30 @@ function startMix(t) {
   try { if (P && ready) P.stopVideo(); } catch (e) {}
   MX.tid = t.id; MX.pos = 0; document.body.classList.add('layered');
   current = {tid: t.id, list: false, start: 0, layered: true}; lastTid = t.id;
-  syncPlayers(); mixResume();
+  MX.loading = true; MX.playing = false; clearInterval(MX.timer);
+  syncPlayers();
+  $('#nowSub').textContent = 'Loading layers so they start together...';
+  clearTimeout(MX.waitT); MX.waitT = setTimeout(() => goTogether(true), 10000);
+  checkPrimed();
   renderNow(); render(); if (!$('#mix').hidden) renderMix();
 }
 function mixResume() {
   const t = playingT(), m = mixOf(t); if (!m) return;
   if (MX.pos >= 1 && !m.loop) MX.pos = 0;
-  MX.t0 = performance.now() - MX.pos * m.len * 1000; MX.playing = true;
+  if (MX.loading) return;
+  for (const id in MX.players) seekRec(MX.players[id], MX.pos, m.len);
+  MX.t0 = performance.now() - MX.pos * m.len * 1000; MX.playing = true; MX.lastSync = performance.now();
   for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.playVideo(); } catch (e) {} }
   clearInterval(MX.timer); MX.timer = setInterval(() => mixTick(), 100); mixTick(true);
   document.body.classList.remove('paused'); emit(); mixButtons();
 }
 function mixPause() {
-  if (!MX.tid) return; mixTick(); MX.playing = false; clearInterval(MX.timer);
+  if (!MX.tid || MX.loading) return; mixTick(); MX.playing = false; clearInterval(MX.timer);
   for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.pauseVideo(); } catch (e) {} }
   document.body.classList.add('paused'); emit(); mixButtons();
 }
 function stopMix(quiet) {
-  MX.playing = false; clearInterval(MX.timer); MX.tid = null; MX.pos = 0; killPlayers();
+  MX.playing = false; MX.loading = false; clearTimeout(MX.waitT); clearInterval(MX.timer); MX.tid = null; MX.pos = 0; killPlayers();
   document.body.classList.remove('layered', 'paused');
   if (!quiet) { current = null; renderNow(); render(); }
   mixButtons(); if (!$('#mix').hidden) mixTick(true);
@@ -1034,6 +1076,7 @@ function mixTick(force) {
     if (m.loop) { if (p >= 1) { for (const id in MX.players) seekRec(MX.players[id], 0, m.len); MX.t0 = performance.now(); p = 0; } }
     else if (p >= 1) p = 1;
     MX.pos = p;
+    if (performance.now() - MX.lastSync > 1500) { MX.lastSync = performance.now(); resync(); }
   }
   if (m) m.layers.forEach(L => {
     const v = Math.round(curveAt(L.pts, MX.pos) * (S.volume / 100) * (L.mute ? 0 : 1)), rec = MX.players[L.id];
@@ -1084,7 +1127,7 @@ renderNow = function () {
 $('#ppBtn').onclick = () => { if (MX.tid) { mixPause(); return; } if (P && ready && current) P.pauseVideo(); };
 $('#playBtn').onclick = () => playBtn();
 $('#stopBtn').onclick = () => stop();
-setInterval(() => { const t = playingT(); if (t) $('#nowSub').textContent = `${t.layers.layers.length} layers · ${fmt(MX.pos * t.layers.len)} / ${fmt(t.layers.len)}${MX.playing ? '' : ' · paused'}`; }, 500);
+setInterval(() => { const t = playingT(); if (t && MX.loading) { const all = Object.values(MX.players).filter(Boolean); $('#nowSub').textContent = `Loading layers ${all.filter(r => r.primed).length}/${all.length} so they start together...`; return; } if (t) $('#nowSub').textContent = `${t.layers.layers.length} layers · ${fmt(MX.pos * t.layers.len)} / ${fmt(t.layers.len)}${MX.playing ? '' : ' · paused'}`; }, 500);
 window.addEventListener('message', e => {
   const d = e.data || {}; if (d.dst !== 'music' || !MX.tid) return;
   if (d.type === 'pause') mixPause(); else if (d.type === 'resume') mixResume(); else if (d.type === 'vol') setTimeout(() => mixTick(true), 0);
