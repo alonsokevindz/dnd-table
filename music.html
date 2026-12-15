@@ -29,7 +29,6 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{border:0;border-radius:0;background:transparent}
 .seg button.on{background:var(--gold);color:#1a120a;font-weight:600}
-#mixBtn.on{background:var(--gold);color:#1a120a;font-weight:600}
 #editBtn.on{background:var(--gold);color:#1a120a;font-weight:600}
 main{padding:20px max(3vw,14px);max-width:1240px;margin:0 auto}
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -144,33 +143,64 @@ body.vid-small #toast{bottom:235px}
 @media(max-width:1150px){body{padding-bottom:430px}body.vid-small{padding-bottom:355px}}
 @media(max-width:600px){body{padding-bottom:500px}body.vid-small{padding-bottom:425px}.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-/* ---------- layers mixer ---------- */
+/* ---------- layers (per button) ---------- */
 #mix{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:18px;backdrop-filter:blur(6px)}
-#mix[hidden]{display:none}
+#mix[hidden],#mxEmpty[hidden],#mxScrubRow[hidden]{display:none}
 #mix .mtop{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
-#mix h2{font-family:var(--fTitle);margin:0 8px 0 0;font-size:22px}
+#mix h2{font-family:var(--fTitle);margin:0 4px 0 0;font-size:22px}
 #mix .mtop label{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
-#mix select,#mix input[type=number]{background:#0f0b07;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:3px 6px;font:inherit;font-size:14px}
+#mix select{background:#0f0b07;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:3px 6px;font:inherit;font-size:14px}
+#mxFor{font-weight:700;max-width:220px}
 #mix .go{background:var(--gold);color:#1a120a;font-weight:700;border-color:var(--gold)}
-#mix .clock{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;min-width:92px}
-#mix .hint{color:var(--muted);font-size:13px;margin:4px 0 0}
-.layer{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;padding:10px;border:1px solid rgba(224,171,72,.2);border-radius:12px;margin-top:10px;background:rgba(0,0,0,.25)}
-.layer .lv{width:200px;height:200px;border-radius:8px;overflow:hidden;background:#000;position:relative}
-.layer .lv iframe,.layer .lv>div{width:200px!important;height:200px!important;display:block}
+#mix .clock{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;min-width:96px;text-align:right}
+#mix .hint{color:var(--muted);font-size:13px;margin:0}
+#mix .mfoot{display:flex;gap:12px;align-items:center;margin-top:10px}
+#mix .mfoot button{flex:none;font-size:13px;min-height:34px}
+.scrub{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid rgba(224,171,72,.3);border-radius:10px;background:rgba(0,0,0,.3)}
+.scrub button{min-height:34px;padding:4px 10px;font-size:13px;flex:none}
+.sbar{position:relative;flex:1;height:34px}
+#mxScrub{position:absolute;inset:0;width:100%;height:34px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:ew-resize;z-index:2}
+#mxScrub::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--gold) var(--p,0%),rgba(224,171,72,.2) var(--p,0%))}
+#mxScrub::-moz-range-track{height:8px;border-radius:4px;background:rgba(224,171,72,.2)}
+#mxScrub::-moz-range-progress{height:8px;border-radius:4px;background:var(--gold)}
+#mxScrub::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:26px;margin-top:-9px;border-radius:5px;background:#f3d08a;border:2px solid #1a120a;box-shadow:0 0 0 2px var(--gold)}
+#mxScrub::-moz-range-thumb{width:16px;height:24px;border-radius:5px;background:#f3d08a;border:2px solid #1a120a}
+#mxScrub:disabled{cursor:not-allowed;opacity:.5}
+.sticks{position:absolute;left:9px;right:9px;bottom:-2px;height:10px;pointer-events:none;font-size:10px;color:rgba(194,181,155,.7)}
+.sticks span{position:absolute;transform:translateX(-50%);top:0}
+#mxEmpty{padding:14px;border:1px dashed var(--line);border-radius:12px;margin-top:10px}
+#mxEmpty p{margin:0 0 10px;color:var(--muted)}
+.layer{padding:10px;border:1px solid rgba(224,171,72,.2);border-radius:12px;margin-top:10px;background:rgba(0,0,0,.25)}
 .layer .lhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
 .layer .lhead .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.layer .lhead .ln{font-weight:700;color:var(--muted);font-size:13px}
 .layer .lhead select{max-width:230px}
 .layer .lhead .vnow{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;min-width:48px;text-align:right}
 .layer .lhead button{min-height:34px;padding:4px 10px;font-size:13px}
 .layer .lhead button.on{background:#8e2b2b;border-color:#c44}
-.layer svg.graph{display:block;width:100%;height:150px;background:rgba(10,7,5,.6);border:1px solid rgba(224,171,72,.25);border-radius:8px;touch-action:none;cursor:crosshair}
+.layer svg.graph{display:block;width:100%;height:140px;background:rgba(10,7,5,.6);border:1px solid rgba(224,171,72,.25);border-radius:8px;touch-action:none;cursor:crosshair}
 .layer svg.graph .pt{cursor:grab}
 .layer.muted svg.graph{opacity:.45}
-.layer .lv>.fakeyt{display:flex!important}
+/* layer players in the bottom bar while a layered button plays */
+#lwrap{display:none;gap:8px;flex:none;max-width:calc(100vw - 28px);overflow-x:auto}
+body.layered #ytwrap{display:none}
+body.layered #sizeBtn{display:none}
+body.layered #lwrap{display:flex}
+.lbox{width:200px;flex:none}
+.lbox .lv{width:200px;height:200px;border-radius:8px;overflow:hidden;background:#000}
+.lbox .lv iframe,.lbox .lv>div{width:200px!important;height:200px!important;display:block}
+.lbox .lv>.fakeyt{display:flex!important}
+.lbox .cap{display:flex;gap:6px;align-items:center;font-size:12px;margin-top:3px;white-space:nowrap;overflow:hidden}
+.lbox .cap i{width:9px;height:9px;border-radius:50%;flex:none}
+.lbox .cap b{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.lbox .cap span{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
 .fakeyt{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:radial-gradient(circle at 50% 30%,#2a2018,#000)!important;color:#c2b59b;font-size:11px;padding-bottom:8px;gap:6px}
 .fakeyt .bars{display:flex;gap:4px;align-items:flex-end;height:110px}
 .fakeyt .bars i{width:12px;border-radius:3px 3px 0 0;background:var(--c,#e0ab48);height:10%;transition:height .12s}
-@media(max-width:760px){.layer{grid-template-columns:1fr}}
+.play .lbadge{position:absolute!important;z-index:2!important;top:6px;right:30px;left:auto;bottom:auto;width:auto;height:auto;margin:0;display:flex;align-items:center;gap:3px;background:rgba(10,7,5,.8);border:1px solid var(--gold);color:#f3d08a;border-radius:7px;padding:1px 6px;font:700 12px Inter,system-ui,sans-serif;z-index:2}
+.lbadge svg{width:13px;height:13px}
+#mixBtn.on{background:var(--gold);color:#1a120a;font-weight:600}
+
 </style>
 </head>
 <body>
@@ -199,23 +229,34 @@ body.vid-small #toast{bottom:235px}
   <section id="mix" hidden aria-label="Layers">
     <div class="mtop">
       <h2>Layers</h2>
-      <button id="mxPlay" class="go">&#9654; Play layers</button>
+      <label>for button <select id="mxFor"></select></label>
+      <button id="mxPlay" class="go">&#9654; Play</button>
       <button id="mxPause">Pause</button>
       <button id="mxStop">Stop</button>
-      <span class="clock" id="mxClock">0:00 / 1:00</span>
       <label>Length <select id="mxLen"><option value="30">30 sec</option><option value="60">1 min</option><option value="120">2 min</option><option value="180">3 min</option><option value="300">5 min</option><option value="600">10 min</option></select></label>
       <label><input type="checkbox" id="mxLoop"> Loop</label>
       <button id="mxAdd" style="margin-left:auto">+ Add layer</button>
       <button id="mxClose" aria-label="Close layers">Close</button>
     </div>
+    <div class="scrub" id="mxScrubRow">
+      <button id="mxBack" title="Back 10 seconds">&#9664;&#9664; 10s</button>
+      <div class="sbar"><input type="range" id="mxScrub" min="0" max="1000" value="0" aria-label="Move through the layers"><div class="sticks" id="mxTicks"></div></div>
+      <button id="mxFwd" title="Forward 10 seconds">10s &#9654;&#9654;</button>
+      <span class="clock" id="mxClock">0:00 / 1:00</span>
+    </div>
+    <div id="mxEmpty" hidden>
+      <p><b id="mxEmptyName">This button</b> plays one song. Add layers so it plays several songs together, each with its own volume line.</p>
+      <button id="mxMake" class="go">Add layers to this button</button>
+    </div>
     <div id="mxLayers"></div>
-    <p class="hint">Each line is that layer's volume over time. Drag a dot to change it, click the line area to add a dot, double-click a dot to remove it. The gold bar shows where you are. The main Vol slider still sets the overall level.</p>
+    <div class="mfoot"><p class="hint">Each line is that layer's volume over time. Drag a dot to change it, click the line area to add a dot, double-click a dot to remove it. Drag the bar above (or use the 10s buttons) to move back and forth. Clicking the button on the board plays all its layers.</p><button id="mxClear">Remove layers from this button</button></div>
   </section>
   <div id="board"></div>
 </main>
 
 <footer>
   <div id="ytwrap"><div id="yt"></div></div>
+  <div id="lwrap" aria-label="Layer players"></div>
   <div class="now"><b id="nowName">Nothing playing</b><span id="nowSub">Click a button to start music</span></div>
   <div class="ctrls">
     <button id="playBtn">&#9654; Play</button>
@@ -290,7 +331,7 @@ body.vid-small #toast{bottom:235px}
 
 <dialog id="backupDlg">
   <h2>Backup</h2>
-  <p class="hint" style="font-size:14px">DnD Table v1.4</p>
+  <p class="hint" style="font-size:14px">DnD Table v1.5</p>
   <p class="hint" style="font-size:14px">Everything saves automatically in this browser. Export a backup file to move your board to another laptop or browser.</p>
   <div class="row" style="justify-content:flex-start">
     <button id="exportBtn" class="primary">Export backup</button>
@@ -513,6 +554,7 @@ function tileHTML(t, i, showTab) {
   const st = STYLES.some(s => s[0] === t.style) ? t.style : 'color';
   return `<div class="tile s-${st} ${playing ? 'playing' : ''}" style="--c:${esc(t.color)}${t.font ? `;--fBtn:${fam(t.font).replace(/"/g, "'")}` : ''}${t.size ? `;--fs:${Math.min(1.5, Math.max(.5, (+t.size || 100) / 100))}` : ''}">
     <button class="play" data-play="${t.id}">
+      ${t.layers && t.layers.layers && t.layers.layers.length ? `<span class="lbadge" title="Plays ${t.layers.layers.length} layers together"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>${t.layers.layers.length}</span>` : ''}
       ${svg(t.icon)}
       <span class="eq"><i></i><i></i><i></i></span>
       ${i < 9 ? `<span class="key">${i + 1}</span>` : ''}
@@ -521,6 +563,7 @@ function tileHTML(t, i, showTab) {
     </button>
     ${editing ? `<div class="ed">
       <button data-edit="${t.id}">Edit</button>
+      <button data-layers="${t.id}">Layers</button>
       <button data-move="${t.id}" data-dir="-1" aria-label="Move earlier">&uarr;</button>
       <button data-move="${t.id}" data-dir="1" aria-label="Move later">&darr;</button>
       <button data-del="${t.id}" class="danger">Delete</button></div>` : ''}
@@ -874,7 +917,7 @@ function shareIn(m) {
   setTimeout(emit, 100);
 }
 
-/* ================= layers: several songs at once, each following its own volume line ================= */
+/* ================= layers: a button can play several songs at once, each following its own volume line ================= */
 const LCOL = ['#e0ab48', '#4fb3a9', '#d9677a', '#9b7fe0'];
 const CURVES = {
   steady: ['Steady', [[0, 70], [1, 70]]],
@@ -884,197 +927,315 @@ const CURVES = {
   waves: ['Waves', [[0, 30], [.25, 80], [.5, 30], [.75, 80], [1, 30]]],
   build: ['Quiet, then loud', [[0, 20], [.6, 20], [.72, 90], [1, 90]]]
 };
-function mixData() {
-  if (!S.mix || !Array.isArray(S.mix.layers)) {
-    const w = S.tracks.filter(t => parseYT(t.url));
-    S.mix = {len: 60, loop: true, layers: w.slice(0, 2).map((t, i) => ({id: uid(), tid: t.id, pts: JSON.parse(JSON.stringify(CURVES[i ? 'fadein' : 'fadeout'][1])), mute: false}))};
-  }
-  return S.mix;
-}
-const MX = {playing: false, t0: 0, pos: 0, players: {}, timer: null};
+const cp = x => JSON.parse(JSON.stringify(x));
+const playable = t => !!(t && parseYT(t.url));
+const hasLayers = t => !!(t && t.layers && Array.isArray(t.layers.layers) && t.layers.layers.length);
+/* older single mix (v1.4 preview) moves onto the button of its first layer */
+if (S.mix && Array.isArray(S.mix.layers) && S.mix.layers.length) { const t = S.tracks.find(x => x.id === S.mix.layers[0].tid); if (t && !hasLayers(t)) t.layers = {len: S.mix.len || 60, loop: S.mix.loop !== false, layers: S.mix.layers}; }
+delete S.mix;
+const MX = {tid: null, playing: false, t0: 0, pos: 0, players: {}, timer: null};
+let ED = null; // button whose layers are open in the panel
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const edT = () => S.tracks.find(t => t.id === ED) || null;
+const mixOf = t => (hasLayers(t) ? t.layers : null);
+const playingT = () => S.tracks.find(t => t.id === MX.tid) || null;
+const posFor = tid => (MX.tid === tid ? MX.pos : 0);
 function curveAt(pts, x) {
   if (x <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const a = pts[i - 1], b = pts[i], k = (x - a[0]) / Math.max(b[0] - a[0], 1e-6); return a[1] + (b[1] - a[1]) * k; }
   return pts[pts.length - 1][1];
 }
-/* one player per layer: a real YouTube player, or a pretend one in the preview */
+/* ---- players (shown in the bottom bar) ---- */
 function fakePlayer(el, color) {
   el.className = 'fakeyt'; el.innerHTML = `<div class="bars" style="--c:${color}">${'<i></i>'.repeat(7)}</div><span>Preview: sound pretend</span>`;
   const bars = [...el.querySelectorAll('i')]; let vol = 0, on = false;
   const tick = setInterval(() => bars.forEach(b => { b.style.height = on ? Math.max(4, vol * (0.35 + Math.random() * 0.65)) + '%' : '4%'; }), 140);
-  return {setVolume: v => { vol = v; }, playVideo: () => { on = true; }, pauseVideo: () => { on = false; }, stopVideo: () => { on = false; }, destroy: () => clearInterval(tick), fake: true};
+  return {setVolume: v => { vol = v; }, playVideo: () => { on = true; }, pauseVideo: () => { on = false; }, stopVideo: () => { on = false; }, seekTo: () => {}, getDuration: () => 0, destroy: () => clearInterval(tick)};
 }
-function makePlayer(L) {
-  const box = document.getElementById('lv_' + L.id); if (!box) return;
+function seekRec(rec, pos, len) {
+  if (!rec || !rec.ready) return;
+  try {
+    const st = rec.start || 0, d = rec.p.getDuration ? rec.p.getDuration() : 0;
+    let s = pos * len; if (d > st + 1) s = s % (d - st);
+    rec.p.seekTo(st + s, true);
+  } catch (e) {}
+}
+function makeLayerPlayer(L, i) {
+  const t = S.tracks.find(x => x.id === L.tid), y = t && parseYT(t.url), col = LCOL[i % 4];
+  let box = document.getElementById('lb_' + L.id);
+  if (!box) { box = document.createElement('div'); box.className = 'lbox'; box.id = 'lb_' + L.id; $('#lwrap').appendChild(box); }
+  box.innerHTML = `<div class="lv"><div></div></div><div class="cap"><i style="background:${col}"></i><b>${esc(t ? t.name : 'No song')}</b><span id="lc_${L.id}">-</span></div>`;
+  const el = box.querySelector('.lv>div');
   const old = MX.players[L.id]; if (old) { try { old.p.destroy(); } catch (e) {} }
-  const t = S.tracks.find(x => x.id === L.tid), y = t && parseYT(t.url);
-  box.innerHTML = '<div></div>'; const el = box.firstChild;
   if (!y) { el.className = 'fakeyt'; el.innerHTML = '<span>Pick a song with a YouTube link</span>'; MX.players[L.id] = null; return; }
-  if (window.PREVIEW || !(window.YT && YT.Player)) {
-    if (!window.PREVIEW) { el.className = 'fakeyt'; el.innerHTML = '<span>Player is loading...</span>'; setTimeout(() => makePlayer(L), 1500); return; }
-    MX.players[L.id] = {p: fakePlayer(el, LCOL[mixData().layers.indexOf(L) % 4]), ready: true, tid: L.tid, last: -1};
-    if (MX.playing) MX.players[L.id].p.playVideo(); return;
-  }
-  const rec = {p: null, ready: false, tid: L.tid, last: -1};
+  const rec = {p: null, ready: false, tid: L.tid, last: -1, start: y.start || 0};
+  MX.players[L.id] = rec;
+  if (window.PREVIEW) { rec.p = fakePlayer(el, col); rec.ready = true; if (MX.playing) rec.p.playVideo(); return; }
+  if (!(window.YT && YT.Player)) { el.className = 'fakeyt'; el.innerHTML = '<span>Player is loading...</span>'; setTimeout(() => { if (MX.players[L.id] === rec) makeLayerPlayer(L, i); }, 1500); return; }
   rec.p = new YT.Player(el, {
     width: 200, height: 200, videoId: y.id || undefined,
     playerVars: Object.assign({playsinline: 1, rel: 0, start: y.start || 0}, y.list ? {listType: 'playlist', list: y.list} : {}),
     events: {
-      onReady: () => { rec.ready = true; rec.p.setVolume(0); if (MX.playing) rec.p.playVideo(); },
+      onReady: () => { rec.ready = true; rec.p.setVolume(0); const m = mixOf(playingT()); if (m && MX.pos > 0) seekRec(rec, MX.pos, m.len); if (MX.playing) rec.p.playVideo(); mixTick(true); },
       onStateChange: e => { if (e.data === YT.PlayerState.ENDED && MX.playing && !y.list) { rec.p.seekTo(y.start || 0); rec.p.playVideo(); } },
       onError: () => toast(`Layer "${t.name}": YouTube could not play this video.`)
     }
   });
-  MX.players[L.id] = rec;
 }
-function songOpts(sel) {
-  const g = {};
-  S.tracks.filter(t => parseYT(t.url)).forEach(t => (g[tabName(t.tab) || 'Music'] = g[tabName(t.tab) || 'Music'] || []).push(t));
-  return Object.entries(g).map(([n, l]) => `<optgroup label="${esc(n)}">${l.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+function syncPlayers() {
+  const m = mixOf(playingT()); if (!m) return;
+  const keep = new Set(m.layers.map(l => l.id));
+  for (const id in MX.players) if (!keep.has(id)) { try { MX.players[id] && MX.players[id].p.destroy(); } catch (e) {} delete MX.players[id]; const b = document.getElementById('lb_' + id); if (b) b.remove(); }
+  m.layers.forEach((L, i) => { const r = MX.players[L.id]; if (!(L.id in MX.players) || (r && r.tid !== L.tid) || (!r && playable(S.tracks.find(x => x.id === L.tid)))) makeLayerPlayer(L, i); });
 }
-function renderMix() {
-  const D = mixData();
-  $('#mxLen').value = String(D.len); $('#mxLoop').checked = !!D.loop;
-  const keep = new Set(D.layers.map(l => l.id));
-  for (const id in MX.players) if (!keep.has(id)) { try { MX.players[id] && MX.players[id].p.destroy(); } catch (e) {} delete MX.players[id]; }
-  // keep existing rows (and their players) where possible
-  const wrap = $('#mxLayers');
-  [...wrap.children].forEach(r => { if (!keep.has(r.dataset.lid)) r.remove(); });
-  D.layers.forEach((L, i) => {
-    let row = wrap.querySelector(`[data-lid="${L.id}"]`);
-    const col = LCOL[i % 4];
-    if (!row) {
-      row = document.createElement('div'); row.className = 'layer'; row.dataset.lid = L.id;
-      row.innerHTML = `<div class="lv" id="lv_${L.id}"></div><div><div class="lhead"></div><svg class="graph" data-g="${L.id}"></svg></div>`;
-      wrap.appendChild(row); makePlayer(L);
-    } else wrap.appendChild(row);
-    row.classList.toggle('muted', !!L.mute);
-    row.querySelector('.lhead').innerHTML = `<span class="dot" style="background:${col}"></span>
-      <select data-song="${L.id}" aria-label="Song for layer ${i + 1}">${songOpts(L.tid)}</select>
-      <select data-curve="${L.id}" aria-label="Volume shape"><option value="">Shape...</option>${Object.entries(CURVES).map(([k, c]) => `<option value="${k}">${c[0]}</option>`).join('')}</select>
-      <button data-mute="${L.id}" class="${L.mute ? 'on' : ''}">${L.mute ? 'Muted' : 'Mute'}</button>
-      <button data-rmlayer="${L.id}" aria-label="Remove layer">&times; Remove</button>
-      <span class="vnow" id="vn_${L.id}" style="color:${col}">-</span>`;
-    drawGraph(L, col);
-  });
-  $('#mxAdd').disabled = D.layers.length >= 4;
-  $('#mxAdd').title = D.layers.length >= 4 ? 'Up to 4 layers' : '';
+function killPlayers() {
+  for (const id in MX.players) { try { MX.players[id] && MX.players[id].p.destroy(); } catch (e) {} }
+  MX.players = {}; $('#lwrap').innerHTML = '';
+}
+/* ---- playing a layered button ---- */
+function startMix(t) {
+  if (MX.tid && MX.tid !== t.id) stopMix(true);
+  try { if (P && ready) P.stopVideo(); } catch (e) {}
+  MX.tid = t.id; MX.pos = 0; document.body.classList.add('layered');
+  current = {tid: t.id, list: false, start: 0, layered: true}; lastTid = t.id;
+  syncPlayers(); mixResume();
+  renderNow(); render(); if (!$('#mix').hidden) renderMix();
+}
+function mixResume() {
+  const t = playingT(), m = mixOf(t); if (!m) return;
+  if (MX.pos >= 1 && !m.loop) MX.pos = 0;
+  MX.t0 = performance.now() - MX.pos * m.len * 1000; MX.playing = true;
+  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.playVideo(); } catch (e) {} }
+  clearInterval(MX.timer); MX.timer = setInterval(() => mixTick(), 100); mixTick(true);
+  document.body.classList.remove('paused'); emit(); mixButtons();
+}
+function mixPause() {
+  if (!MX.tid) return; mixTick(); MX.playing = false; clearInterval(MX.timer);
+  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.pauseVideo(); } catch (e) {} }
+  document.body.classList.add('paused'); emit(); mixButtons();
+}
+function stopMix(quiet) {
+  MX.playing = false; clearInterval(MX.timer); MX.tid = null; MX.pos = 0; killPlayers();
+  document.body.classList.remove('layered', 'paused');
+  if (!quiet) { current = null; renderNow(); render(); }
+  mixButtons(); if (!$('#mix').hidden) mixTick(true);
+}
+function seekMix(pos) {
+  const t = playingT(), m = mixOf(t); if (!m) return;
+  MX.pos = Math.max(0, Math.min(m.loop ? 0.9999 : 1, pos));
+  MX.t0 = performance.now() - MX.pos * m.len * 1000;
+  for (const id in MX.players) seekRec(MX.players[id], MX.pos, m.len);
   mixTick(true);
 }
-function drawGraph(L, col) {
-  const g = document.querySelector(`[data-g="${L.id}"]`); if (!g) return;
-  const W = g.clientWidth || 800, H = g.clientHeight || 150, pad = 8, D = mixData();
-  const X = x => pad + x * (W - pad * 2), Y = v => H - pad - v / 100 * (H - pad * 2);
-  g.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  let h = '';
-  [25, 50, 75, 100].forEach(v => { h += `<line x1="${pad}" x2="${W - pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(224,171,72,${v === 100 ? .25 : .1})"/><text x="${W - pad - 2}" y="${Y(v) + 11}" fill="rgba(194,181,155,.55)" font-size="10" text-anchor="end">${v}%</text>`; });
-  const step = D.len <= 60 ? 10 : D.len <= 180 ? 30 : 60;
-  for (let s = 0; s <= D.len; s += step) h += `<line x1="${X(s / D.len)}" x2="${X(s / D.len)}" y1="${pad}" y2="${H - pad}" stroke="rgba(224,171,72,.08)"/><text x="${X(s / D.len) + 3}" y="${H - pad - 3}" fill="rgba(194,181,155,.55)" font-size="10">${fmt(s)}</text>`;
-  const line = L.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
-  h += `<polygon points="${X(0)},${Y(0)} ${line} ${X(1)},${Y(0)}" fill="${col}" opacity=".16"/>`;
-  h += `<polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;
-  h += `<line class="ph" x1="${X(MX.pos)}" x2="${X(MX.pos)}" y1="${pad}" y2="${H - pad}" stroke="#e0ab48" stroke-width="2"/>`;
-  h += `<circle class="pd" cx="${X(MX.pos)}" cy="${Y(curveAt(L.pts, MX.pos))}" r="5" fill="#fff" stroke="${col}" stroke-width="2"/>`;
-  L.pts.forEach((p, i) => { h += `<circle class="pt" data-pi="${i}" cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="#1a120a" stroke="${col}" stroke-width="2.5"/><circle class="pt" data-pi="${i}" cx="${X(p[0])}" cy="${Y(p[1])}" r="14" fill="transparent"/>`; });
-  h += '<text class="tip" x="0" y="0" fill="#f3ead8" font-size="12" font-weight="700"></text>';
-  g.innerHTML = h; g._geo = {W, H, pad};
-}
 function mixTick(force) {
-  const D = mixData();
-  if (MX.playing) {
-    let p = (performance.now() - MX.t0) / 1000 / D.len;
-    if (D.loop) p %= 1; else if (p >= 1) { p = 1; }
+  const pt = playingT(), m = mixOf(pt);
+  if (m && MX.playing) {
+    let p = (performance.now() - MX.t0) / 1000 / m.len;
+    if (m.loop) { if (p >= 1) { for (const id in MX.players) seekRec(MX.players[id], 0, m.len); MX.t0 = performance.now(); p = 0; } }
+    else if (p >= 1) p = 1;
     MX.pos = p;
   }
-  $('#mxClock').textContent = `${fmt(MX.pos * D.len)} / ${fmt(D.len)}`;
-  D.layers.forEach((L, i) => {
-    const v = Math.round(curveAt(L.pts, MX.pos) * (S.volume / 100) * (L.mute ? 0 : 1));
-    const rec = MX.players[L.id];
+  if (m) m.layers.forEach(L => {
+    const v = Math.round(curveAt(L.pts, MX.pos) * (S.volume / 100) * (L.mute ? 0 : 1)), rec = MX.players[L.id];
     if (rec && rec.ready && (force || rec.last !== v)) { try { rec.p.setVolume(v); rec.last = v; } catch (e) {} }
+    const lc = document.getElementById('lc_' + L.id); if (lc) lc.textContent = L.mute ? 'muted' : v + '%';
+  });
+  // panel
+  const et = edT(), em = mixOf(et); if ($('#mix').hidden || !et) return;
+  const pos = posFor(et.id), len = em ? em.len : 60;
+  $('#mxClock').textContent = `${fmt(pos * len)} / ${fmt(len)}`;
+  if (!scrubbing) { $('#mxScrub').value = Math.round(pos * 1000); }
+  $('#mxScrub').style.setProperty('--p', (pos * 100) + '%');
+  if (em) em.layers.forEach(L => {
+    const v = Math.round(curveAt(L.pts, pos) * (S.volume / 100) * (L.mute ? 0 : 1));
     const vn = document.getElementById('vn_' + L.id); if (vn) vn.textContent = L.mute ? 'muted' : v + '%';
     const g = document.querySelector(`[data-g="${L.id}"]`);
     if (g && g._geo) {
-      const {W, H, pad} = g._geo, x = pad + MX.pos * (W - pad * 2), y = H - pad - curveAt(L.pts, MX.pos) / 100 * (H - pad * 2);
+      const {W, H, pad} = g._geo, x = pad + pos * (W - pad * 2), y = H - pad - curveAt(L.pts, pos) / 100 * (H - pad * 2);
       const ph = g.querySelector('.ph'), pd = g.querySelector('.pd');
       if (ph) { ph.setAttribute('x1', x); ph.setAttribute('x2', x); }
       if (pd) { pd.setAttribute('cx', x); pd.setAttribute('cy', y); }
     }
   });
 }
-function mixPlay() {
-  const D = mixData(); if (!D.layers.length) { toast('Add a layer first.'); return; }
-  if (MX.pos >= 1 && !D.loop) MX.pos = 0;
-  MX.t0 = performance.now() - MX.pos * D.len * 1000; MX.playing = true;
-  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.playVideo(); } catch (e) {} }
-  clearInterval(MX.timer); MX.timer = setInterval(() => mixTick(), 100); mixTick(true);
-  $('#mxPlay').innerHTML = '&#9654; Playing'; toast('Layers playing. Volumes follow the lines.');
-}
-function mixPause() {
-  MX.playing = false; clearInterval(MX.timer);
-  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.pauseVideo(); } catch (e) {} }
-  $('#mxPlay').innerHTML = '&#9654; Play layers';
-}
-function mixStop() {
-  mixPause(); MX.pos = 0;
-  for (const id in MX.players) { const r = MX.players[id]; if (r && r.ready) try { r.p.stopVideo(); } catch (e) {} }
-  mixTick(true);
-}
-$('#mixBtn').onclick = () => { const m = $('#mix'); m.hidden = !m.hidden; $('#mixBtn').classList.toggle('on', !m.hidden); if (!m.hidden) { renderMix(); m.scrollIntoView({behavior: 'smooth', block: 'start'}); } };
-$('#mxClose').onclick = () => { $('#mix').hidden = true; $('#mixBtn').classList.remove('on'); };
-$('#mxPlay').onclick = mixPlay; $('#mxPause').onclick = mixPause; $('#mxStop').onclick = mixStop;
-$('#mxLen').onchange = e => { const D = mixData(), at = MX.pos * D.len; D.len = +e.target.value; MX.pos = Math.min(1, at / D.len); if (MX.playing) MX.t0 = performance.now() - MX.pos * D.len * 1000; save(); renderMix(); };
-$('#mxLoop').onchange = e => { mixData().loop = e.target.checked; save(); };
-$('#mxAdd').onclick = () => {
-  const D = mixData(); if (D.layers.length >= 4) return;
-  const used = new Set(D.layers.map(l => l.tid)), t = S.tracks.find(x => parseYT(x.url) && !used.has(x.id)) || S.tracks.find(x => parseYT(x.url));
-  if (!t) { toast('Add a YouTube link to a button first.'); return; }
-  D.layers.push({id: uid(), tid: t.id, pts: JSON.parse(JSON.stringify(CURVES.steady[1])), mute: false}); save(); renderMix();
+/* hook the normal controls so they understand layered buttons */
+const _play = play, _stop = stop, _playBtn = playBtn, _isPlaying = isPlaying, _renderNow = renderNow;
+play = function (t) {
+  if (hasLayers(t)) {
+    if (MX.tid === t.id) { if (MX.playing) mixPause(); else mixResume(); return; }
+    startMix(t); toast(`${t.name}: ${t.layers.layers.length} layers playing.`); return;
+  }
+  if (MX.tid) stopMix(true);
+  return _play(t);
 };
+stop = function () { if (MX.tid) { stopMix(); return; } return _stop(); };
+playBtn = function () {
+  if (MX.tid) { if (!MX.playing) mixResume(); return; }
+  const t = S.tracks.find(x => x.id === lastTid);
+  if (!current && hasLayers(t)) { play(t); return; }
+  return _playBtn();
+};
+isPlaying = function () { return MX.tid ? MX.playing : _isPlaying(); };
+renderNow = function () {
+  _renderNow();
+  const t = playingT();
+  if (t) { $('#nowName').textContent = t.name; $('#nowSub').textContent = `${t.layers.layers.length} layers · ${fmt(MX.pos * t.layers.len)} / ${fmt(t.layers.len)}`; }
+};
+$('#ppBtn').onclick = () => { if (MX.tid) { mixPause(); return; } if (P && ready && current) P.pauseVideo(); };
+$('#playBtn').onclick = () => playBtn();
+$('#stopBtn').onclick = () => stop();
+setInterval(() => { const t = playingT(); if (t) $('#nowSub').textContent = `${t.layers.layers.length} layers · ${fmt(MX.pos * t.layers.len)} / ${fmt(t.layers.len)}${MX.playing ? '' : ' · paused'}`; }, 500);
+window.addEventListener('message', e => {
+  const d = e.data || {}; if (d.dst !== 'music' || !MX.tid) return;
+  if (d.type === 'pause') mixPause(); else if (d.type === 'resume') mixResume(); else if (d.type === 'vol') setTimeout(() => mixTick(true), 0);
+});
+/* ---- the Layers panel ---- */
+function forOpts() {
+  return S.tabs.map(tb => { const l = S.tracks.filter(t => t.tab === tb.id && playable(t)); return l.length ? `<optgroup label="${esc(tb.name)}">${l.map(t => `<option value="${t.id}" ${t.id === ED ? 'selected' : ''}>${esc(t.name)}${hasLayers(t) ? ` (${t.layers.layers.length} layers)` : ''}</option>`).join('')}</optgroup>` : ''; }).join('');
+}
+function songOpts(sel) {
+  return S.tabs.map(tb => { const l = S.tracks.filter(t => t.tab === tb.id && playable(t)); return l.length ? `<optgroup label="${esc(tb.name)}">${l.map(t => `<option value="${t.id}" ${t.id === sel ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</optgroup>` : ''; }).join('');
+}
+function openLayers(tid) {
+  const t = S.tracks.find(x => x.id === tid) || playingT() || S.tracks.find(playable);
+  if (!t) { toast('Add a YouTube link to a button first.'); return; }
+  ED = t.id; $('#mix').hidden = false; $('#mixBtn').classList.add('on'); renderMix();
+  $('#mix').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function mixButtons() {
+  const et = edT(), on = et && MX.tid === et.id;
+  $('#mxPlay').innerHTML = on && MX.playing ? '&#9654; Playing' : '&#9654; Play';
+  $('#mxPlay').disabled = !hasLayers(et);
+  ['#mxPause', '#mxStop', '#mxBack', '#mxFwd'].forEach(s => { $(s).disabled = !on; });
+  $('#mxScrub').disabled = !on;
+  $('#mxScrubRow').title = on ? '' : 'Play this button to move through it';
+}
+function renderMix() {
+  const t = edT(); if (!t) return;
+  $('#mxFor').innerHTML = forOpts();
+  const m = mixOf(t);
+  $('#mxEmpty').hidden = !!m; $('#mxEmptyName').textContent = t.name;
+  ['#mxLayers', '.mfoot', '#mxScrubRow'].forEach(s => { $(s).hidden = !m; });
+  $('#mxAdd').disabled = !m || m.layers.length >= 4; $('#mxLen').disabled = !m; $('#mxLoop').disabled = !m;
+  const wrap = $('#mxLayers'); wrap.innerHTML = '';
+  if (m) {
+    $('#mxLen').value = String(m.len); $('#mxLoop').checked = !!m.loop;
+    const step = m.len <= 60 ? 10 : m.len <= 180 ? 30 : 60;
+    let tk = ''; for (let s = 0; s <= m.len; s += step) tk += `<span style="left:${s / m.len * 100}%">${fmt(s)}</span>`;
+    $('#mxTicks').innerHTML = tk;
+    m.layers.forEach((L, i) => {
+      const col = LCOL[i % 4], row = document.createElement('div');
+      row.className = 'layer' + (L.mute ? ' muted' : ''); row.dataset.lid = L.id;
+      row.innerHTML = `<div class="lhead"><span class="dot" style="background:${col}"></span><span class="ln">Layer ${i + 1}</span>
+        <select data-song="${L.id}" aria-label="Song for layer ${i + 1}">${songOpts(L.tid)}</select>
+        <select data-curve="${L.id}" aria-label="Volume shape"><option value="">Shape...</option>${Object.entries(CURVES).map(([k, c]) => `<option value="${k}">${c[0]}</option>`).join('')}</select>
+        <button data-mute="${L.id}" class="${L.mute ? 'on' : ''}">${L.mute ? 'Muted' : 'Mute'}</button>
+        <button data-rmlayer="${L.id}" aria-label="Remove layer">&times; Remove</button>
+        <span class="vnow" id="vn_${L.id}" style="color:${col}">-</span></div><svg class="graph" data-g="${L.id}"></svg>`;
+      wrap.appendChild(row); drawGraph(L, col, m);
+    });
+  }
+  mixButtons(); mixTick(true);
+}
+function drawGraph(L, col, m) {
+  const g = document.querySelector(`[data-g="${L.id}"]`); if (!g) return;
+  m = m || mixOf(edT());
+  const W = g.clientWidth || 800, H = g.clientHeight || 140, pad = 8, pos = posFor(ED);
+  const X = x => pad + x * (W - pad * 2), Y = v => H - pad - v / 100 * (H - pad * 2);
+  g.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  let h = '';
+  [25, 50, 75, 100].forEach(v => { h += `<line x1="${pad}" x2="${W - pad}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(224,171,72,${v === 100 ? .25 : .1})"/><text x="${W - pad - 2}" y="${Y(v) + 11}" fill="rgba(194,181,155,.55)" font-size="10" text-anchor="end">${v}%</text>`; });
+  const step = m.len <= 60 ? 10 : m.len <= 180 ? 30 : 60;
+  for (let s = 0; s <= m.len; s += step) h += `<line x1="${X(s / m.len)}" x2="${X(s / m.len)}" y1="${pad}" y2="${H - pad}" stroke="rgba(224,171,72,.08)"/><text x="${X(s / m.len) + 3}" y="${H - pad - 3}" fill="rgba(194,181,155,.55)" font-size="10">${fmt(s)}</text>`;
+  const line = L.pts.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ');
+  h += `<polygon points="${X(0)},${Y(0)} ${line} ${X(1)},${Y(0)}" fill="${col}" opacity=".16"/><polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  h += `<line class="ph" x1="${X(pos)}" x2="${X(pos)}" y1="${pad}" y2="${H - pad}" stroke="#e0ab48" stroke-width="2"/><circle class="pd" cx="${X(pos)}" cy="${Y(curveAt(L.pts, pos))}" r="5" fill="#fff" stroke="${col}" stroke-width="2"/>`;
+  L.pts.forEach((p, i) => { h += `<circle class="pt" data-pi="${i}" cx="${X(p[0])}" cy="${Y(p[1])}" r="7" fill="#1a120a" stroke="${col}" stroke-width="2.5"/><circle class="pt" data-pi="${i}" cx="${X(p[0])}" cy="${Y(p[1])}" r="14" fill="transparent"/>`; });
+  h += '<text class="tip" x="0" y="0" fill="#f3ead8" font-size="12" font-weight="700"></text>';
+  g.innerHTML = h; g._geo = {W, H, pad};
+}
+function edited() { save(); render(); if (MX.tid === ED) syncPlayers(); }
+$('#mixBtn').onclick = () => { if (!$('#mix').hidden) { $('#mix').hidden = true; $('#mixBtn').classList.remove('on'); return; } openLayers(MX.tid || lastTid || ED); };
+$('#mxClose').onclick = () => { $('#mix').hidden = true; $('#mixBtn').classList.remove('on'); };
+$('#mxFor').onchange = e => { ED = e.target.value; renderMix(); };
+$('#mxPlay').onclick = () => { const t = edT(); if (!hasLayers(t)) return; if (MX.tid === t.id) { if (!MX.playing) mixResume(); } else play(t); mixButtons(); };
+$('#mxPause').onclick = () => mixPause();
+$('#mxStop').onclick = () => { stop(); renderMix(); };
+$('#mxMake').onclick = () => {
+  const t = edT(); if (!t) return;
+  const other = S.tracks.find(x => x.id !== t.id && playable(x) && x.tab === t.tab) || S.tracks.find(x => x.id !== t.id && playable(x));
+  t.layers = {len: 60, loop: true, layers: [{id: uid(), tid: t.id, pts: cp(CURVES.steady[1]), mute: false}]};
+  if (other) t.layers.layers.push({id: uid(), tid: other.id, pts: cp(CURVES.swell[1]), mute: false});
+  edited(); renderMix(); toast(`${t.name} now plays ${t.layers.layers.length} layers. Change the songs and lines below.`);
+};
+$('#mxClear').onclick = () => {
+  const t = edT(); if (!hasLayers(t)) return;
+  if (MX.tid === t.id) stopMix();
+  delete t.layers; edited(); renderMix(); toast(`${t.name} plays one song again.`);
+};
+$('#mxLen').onchange = e => { const t = edT(), m = mixOf(t); if (!m) return; const at = posFor(t.id) * m.len; m.len = +e.target.value; if (MX.tid === t.id) seekMix(Math.min(1, at / m.len)); save(); renderMix(); };
+$('#mxLoop').onchange = e => { const m = mixOf(edT()); if (m) { m.loop = e.target.checked; save(); } };
+$('#mxAdd').onclick = () => {
+  const t = edT(), m = mixOf(t); if (!m || m.layers.length >= 4) return;
+  const used = new Set(m.layers.map(l => l.tid)), s = S.tracks.find(x => playable(x) && !used.has(x.id)) || S.tracks.find(playable);
+  m.layers.push({id: uid(), tid: s.id, pts: cp(CURVES.steady[1]), mute: false}); edited(); renderMix();
+};
+let scrubbing = false;
+$('#mxScrub').addEventListener('input', e => { scrubbing = true; seekMix(+e.target.value / 1000); if (!$('#mix').hidden) edT() && mixOf(edT()).layers.forEach((L, i) => drawGraph(L, LCOL[i % 4])); });
+$('#mxScrub').addEventListener('change', () => { scrubbing = false; });
+$('#mxScrub').addEventListener('pointerup', () => { scrubbing = false; });
+$('#mxScrubRow').addEventListener('wheel', e => { const m = mixOf(playingT()); if (!m || MX.tid !== ED) return; e.preventDefault(); seekMix(MX.pos + Math.sign(e.deltaY || e.deltaX) * 5 / m.len); }, {passive: false});
+$('#mxBack').onclick = () => { const m = mixOf(playingT()); if (m) seekMix(MX.pos - 10 / m.len); };
+$('#mxFwd').onclick = () => { const m = mixOf(playingT()); if (m) seekMix(MX.pos + 10 / m.len); };
 $('#mxLayers').addEventListener('change', e => {
-  const D = mixData(), s = e.target.closest('[data-song]'), c = e.target.closest('[data-curve]');
-  if (s) { const L = D.layers.find(l => l.id === s.dataset.song); L.tid = s.value; save(); makePlayer(L); }
-  if (c && c.value) { const L = D.layers.find(l => l.id === c.dataset.curve); L.pts = JSON.parse(JSON.stringify(CURVES[c.value][1])); save(); renderMix(); }
+  const m = mixOf(edT()); if (!m) return; const s = e.target.closest('[data-song]'), c = e.target.closest('[data-curve]');
+  if (s) { m.layers.find(l => l.id === s.dataset.song).tid = s.value; edited(); }
+  if (c && c.value) { m.layers.find(l => l.id === c.dataset.curve).pts = cp(CURVES[c.value][1]); save(); renderMix(); }
 });
 $('#mxLayers').addEventListener('click', e => {
-  const D = mixData(), m = e.target.closest('[data-mute]'), r = e.target.closest('[data-rmlayer]');
-  if (m) { const L = D.layers.find(l => l.id === m.dataset.mute); L.mute = !L.mute; save(); renderMix(); }
-  if (r) { D.layers = D.layers.filter(l => l.id !== r.dataset.rmlayer); save(); renderMix(); }
+  const m = mixOf(edT()); if (!m) return; const mu = e.target.closest('[data-mute]'), r = e.target.closest('[data-rmlayer]');
+  if (mu) { const L = m.layers.find(l => l.id === mu.dataset.mute); L.mute = !L.mute; save(); renderMix(); }
+  if (r) {
+    if (m.layers.length <= 1) { $('#mxClear').click(); return; }
+    m.layers = m.layers.filter(l => l.id !== r.dataset.rmlayer); edited(); renderMix();
+  }
 });
 /* dragging dots on a line */
 let gDrag = null;
 const gPos = (g, e) => { const b = g.getBoundingClientRect(), {W, H, pad} = g._geo; const x = (e.clientX - b.left) / b.width * W, y = (e.clientY - b.top) / b.height * H; return {x: Math.max(0, Math.min(1, (x - pad) / (W - pad * 2))), v: Math.max(0, Math.min(100, (H - pad - y) / (H - pad * 2) * 100))}; };
 $('#mxLayers').addEventListener('pointerdown', e => {
-  const g = e.target.closest('svg.graph'); if (!g || !g._geo) return;
-  const L = mixData().layers.find(l => l.id === g.dataset.g); if (!L) return;
-  const col = LCOL[mixData().layers.indexOf(L) % 4];
+  const g = e.target.closest('svg.graph'), m = mixOf(edT()); if (!g || !g._geo || !m) return;
+  const L = m.layers.find(l => l.id === g.dataset.g); if (!L) return;
+  const col = LCOL[m.layers.indexOf(L) % 4];
   let i; const pt = e.target.closest('.pt');
   if (pt) i = +pt.dataset.pi;
   else { const p = gPos(g, e); i = L.pts.findIndex(q => q[0] > p.x); if (i <= 0) i = L.pts.length - 1; L.pts.splice(i, 0, [p.x, Math.round(p.v)]); }
-  gDrag = {g, L, i, col}; g.setPointerCapture(e.pointerId); drawGraph(L, col); gMove(e); e.preventDefault();
+  gDrag = {g, L, i, col, m}; g.setPointerCapture(e.pointerId); drawGraph(L, col, m); gMove(e); e.preventDefault();
 });
 function gMove(e) {
-  if (!gDrag) return; const {g, L, i, col} = gDrag, p = gPos(g, e), last = L.pts.length - 1;
+  if (!gDrag) return; const {g, L, i, col, m} = gDrag, p = gPos(g, e), last = L.pts.length - 1;
   const lo = i === 0 ? 0 : L.pts[i - 1][0] + .005, hi = i === last ? 1 : L.pts[i + 1][0] - .005;
   const x = i === 0 ? 0 : i === last ? 1 : Math.max(lo, Math.min(hi, p.x));
   let v = Math.round(p.v); if (e.shiftKey) v = Math.round(v / 10) * 10;
-  L.pts[i] = [x, v]; drawGraph(L, col);
+  L.pts[i] = [x, v]; drawGraph(L, col, m);
   const {W, H, pad} = g._geo, tip = g.querySelector('.tip');
   const tx = pad + x * (W - pad * 2), ty = H - pad - v / 100 * (H - pad * 2);
-  tip.textContent = `${fmt(x * mixData().len)}  ${v}%`; tip.setAttribute('x', Math.min(W - 90, tx + 12)); tip.setAttribute('y', Math.max(14, ty - 10));
+  tip.textContent = `${fmt(x * m.len)}  ${v}%`; tip.setAttribute('x', Math.min(W - 90, tx + 12)); tip.setAttribute('y', Math.max(14, ty - 10));
   mixTick(true);
 }
 $('#mxLayers').addEventListener('pointermove', gMove);
-$('#mxLayers').addEventListener('pointerup', () => { if (gDrag) { const {L, col} = gDrag; gDrag = null; save(); drawGraph(L, col); } });
+$('#mxLayers').addEventListener('pointerup', () => { if (gDrag) { const {L, col, m} = gDrag; gDrag = null; save(); drawGraph(L, col, m); } });
 $('#mxLayers').addEventListener('dblclick', e => {
-  const pt = e.target.closest('.pt'), g = e.target.closest('svg.graph'); if (!pt || !g) return;
-  const L = mixData().layers.find(l => l.id === g.dataset.g), i = +pt.dataset.pi;
+  const pt = e.target.closest('.pt'), g = e.target.closest('svg.graph'), m = mixOf(edT()); if (!pt || !g || !m) return;
+  const L = m.layers.find(l => l.id === g.dataset.g), i = +pt.dataset.pi;
   if (i === 0 || i === L.pts.length - 1) { toast('The first and last dots stay. Drag them up or down.'); return; }
-  L.pts.splice(i, 1); save(); drawGraph(L, LCOL[mixData().layers.indexOf(L) % 4]);
+  L.pts.splice(i, 1); save(); drawGraph(L, LCOL[m.layers.indexOf(L) % 4], m);
 });
-window.addEventListener('resize', () => { if (!$('#mix').hidden) mixData().layers.forEach((L, i) => drawGraph(L, LCOL[i % 4])); });
-
+$('#board').addEventListener('click', e => { const b = e.target.closest('[data-layers]'); if (b) { e.stopPropagation(); openLayers(b.dataset.layers); } }, true);
+window.addEventListener('resize', () => { const m = mixOf(edT()); if (!$('#mix').hidden && m) m.layers.forEach((L, i) => drawGraph(L, LCOL[i % 4], m)); });
 $('#vol').addEventListener('input', () => setTimeout(() => mixTick(true), 0));
+/* keep the board clear of the bottom bar, whatever its height */
+try { const ft = document.querySelector('footer'); new ResizeObserver(() => { document.body.style.paddingBottom = (ft.offsetHeight + 24) + 'px'; const tt = $('#toast'); if (tt) tt.style.bottom = (ft.offsetHeight + 16) + 'px'; }).observe(ft); } catch (e) {}
 applyFont(); applyBg(); render(); renderNow();
 }
 </script>

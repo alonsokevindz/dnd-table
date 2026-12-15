@@ -82,7 +82,7 @@ The Share button makes a file with one map (with or without its creatures) and i
 
 ## Layers
 
-In the Music tab, Layers plays up to 4 songs at once. Each layer has a volume line over time: drag dots to make it louder or softer, click to add a dot, double-click to remove one. Pick a length (30 seconds to 10 minutes) and loop it. Each layer shows a small YouTube player, as YouTube requires.
+Any music button can have layers: up to 4 songs that play together when you click that button. In Edit mode, click Layers on a button, then Add layers. Each layer has a volume line over time: drag dots to make it louder or softer, click to add a dot, double-click to remove one. Pick a length (30 seconds to 10 minutes) and loop it. A gold bar (and the 10s buttons) moves back and forth through the layers. While a layered button plays, the bottom bar shows a small YouTube player for each layer, as YouTube requires. Clicking a normal button cuts straight to it and stops the layers.
 
 ## Creature sizes and drawing
 
@@ -96,4 +96,4 @@ The full DnD Table Guide PDF (music, battle map, Save all and Load all) is inclu
 
 ## Version
 
-DnD Table v1.4
+DnD Table v1.5
